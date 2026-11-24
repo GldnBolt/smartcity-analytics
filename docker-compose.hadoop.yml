@@ -1,0 +1,231 @@
+# Fase 4: HDFS distribuido + YARN + Hive.
+# Se usa como overlay del docker-compose principal:
+#   docker compose -f docker-compose.yml -f docker-compose.hadoop.yml --profile hadoop up -d
+#
+# Hadoop se fija en 3.4.1 para alinearlo con la versión soportada por Hive 4.1.0.
+
+services:
+  namenode:
+    build:
+      context: ./hadoop
+      dockerfile: docker/Dockerfile.hadoop
+    image: smartcity-hadoop:3.4.1
+    container_name: smartcity-namenode
+    hostname: namenode
+    profiles: ["hadoop"]
+    command: ["/opt/smartcity/namenode-entrypoint.sh"]
+    environment:
+      HADOOP_CONF_DIR: /opt/hadoop/etc/hadoop
+    ports:
+      - "9870:9870"
+      - "9000:9000"
+    volumes:
+      - hadoop_namenode:/hadoop/dfs/name
+      - ./hadoop/conf/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./hadoop/conf/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+      - ./hadoop/conf/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
+      - ./hadoop/conf/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
+      - ./data:/project-data:ro
+    healthcheck:
+      test: ["CMD-SHELL", "hdfs dfsadmin -report >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  datanode1:
+    image: smartcity-hadoop:3.4.1
+    container_name: smartcity-datanode1
+    hostname: datanode1
+    profiles: ["hadoop"]
+    depends_on:
+      namenode:
+        condition: service_healthy
+    command: ["hdfs", "datanode"]
+    environment:
+      HADOOP_CONF_DIR: /opt/hadoop/etc/hadoop
+    ports:
+      - "9864:9864"
+    volumes:
+      - hadoop_datanode1:/hadoop/dfs/data
+      - ./hadoop/conf/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./hadoop/conf/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+
+  datanode2:
+    image: smartcity-hadoop:3.4.1
+    container_name: smartcity-datanode2
+    hostname: datanode2
+    profiles: ["hadoop"]
+    depends_on:
+      namenode:
+        condition: service_healthy
+    command: ["hdfs", "datanode"]
+    environment:
+      HADOOP_CONF_DIR: /opt/hadoop/etc/hadoop
+    ports:
+      - "9865:9864"
+    volumes:
+      - hadoop_datanode2:/hadoop/dfs/data
+      - ./hadoop/conf/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./hadoop/conf/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+
+  datanode3:
+    image: smartcity-hadoop:3.4.1
+    container_name: smartcity-datanode3
+    hostname: datanode3
+    profiles: ["hadoop"]
+    depends_on:
+      namenode:
+        condition: service_healthy
+    command: ["hdfs", "datanode"]
+    environment:
+      HADOOP_CONF_DIR: /opt/hadoop/etc/hadoop
+    ports:
+      - "9866:9864"
+    volumes:
+      - hadoop_datanode3:/hadoop/dfs/data
+      - ./hadoop/conf/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./hadoop/conf/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+
+  resourcemanager:
+    image: smartcity-hadoop:3.4.1
+    container_name: smartcity-resourcemanager
+    hostname: resourcemanager
+    profiles: ["hadoop"]
+    depends_on:
+      namenode:
+        condition: service_healthy
+    command: ["yarn", "resourcemanager"]
+    environment:
+      HADOOP_CONF_DIR: /opt/hadoop/etc/hadoop
+    ports:
+      - "8088:8088"
+    volumes:
+      - ./hadoop/conf/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./hadoop/conf/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+      - ./hadoop/conf/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
+      - ./hadoop/conf/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
+    healthcheck:
+      test: ["CMD-SHELL", "yarn node -list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  nodemanager1:
+    image: smartcity-hadoop:3.4.1
+    container_name: smartcity-nodemanager1
+    hostname: nodemanager1
+    profiles: ["hadoop"]
+    depends_on:
+      resourcemanager:
+        condition: service_healthy
+    command: ["yarn", "nodemanager"]
+    environment:
+      HADOOP_CONF_DIR: /opt/hadoop/etc/hadoop
+    ports:
+      - "8042:8042"
+    volumes:
+      - hadoop_nm1_local:/hadoop/yarn/local
+      - hadoop_nm1_logs:/hadoop/yarn/logs
+      - ./hadoop/conf/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./hadoop/conf/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+      - ./hadoop/conf/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
+      - ./hadoop/conf/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
+
+  nodemanager2:
+    image: smartcity-hadoop:3.4.1
+    container_name: smartcity-nodemanager2
+    hostname: nodemanager2
+    profiles: ["hadoop"]
+    depends_on:
+      resourcemanager:
+        condition: service_healthy
+    command: ["yarn", "nodemanager"]
+    environment:
+      HADOOP_CONF_DIR: /opt/hadoop/etc/hadoop
+    ports:
+      - "8043:8042"
+    volumes:
+      - hadoop_nm2_local:/hadoop/yarn/local
+      - hadoop_nm2_logs:/hadoop/yarn/logs
+      - ./hadoop/conf/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./hadoop/conf/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+      - ./hadoop/conf/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
+      - ./hadoop/conf/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
+
+  nodemanager3:
+    image: smartcity-hadoop:3.4.1
+    container_name: smartcity-nodemanager3
+    hostname: nodemanager3
+    profiles: ["hadoop"]
+    depends_on:
+      resourcemanager:
+        condition: service_healthy
+    command: ["yarn", "nodemanager"]
+    environment:
+      HADOOP_CONF_DIR: /opt/hadoop/etc/hadoop
+    ports:
+      - "8044:8042"
+    volumes:
+      - hadoop_nm3_local:/hadoop/yarn/local
+      - hadoop_nm3_logs:/hadoop/yarn/logs
+      - ./hadoop/conf/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./hadoop/conf/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+      - ./hadoop/conf/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
+      - ./hadoop/conf/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
+
+  hiveserver2:
+    image: apache/hive:4.1.0
+    container_name: smartcity-hive
+    hostname: hiveserver2
+    profiles: ["hadoop"]
+    depends_on:
+      namenode:
+        condition: service_healthy
+      resourcemanager:
+        condition: service_healthy
+    environment:
+      SERVICE_NAME: hiveserver2
+      HIVE_CUSTOM_CONF_DIR: /hive_custom_conf
+      HADOOP_CONF_DIR: /hive_custom_conf
+      IS_RESUME: "false"
+      HADOOP_CLASSPATH: /opt/hadoop/share/hadoop/tools/lib/*
+      HADOOP_CLIENT_OPTS: -Xmx2G
+    ports:
+      - "10000:10000"
+      - "10002:10002"
+    volumes:
+      - hive_data:/opt/hive/data
+      - ./hadoop/conf:/hive_custom_conf:ro
+      - ./hadoop/hive:/opt/smartcity/hive:ro
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/10000'"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 40s
+
+volumes:
+  hadoop_namenode:
+    name: smartcity_hadoop_namenode
+  hadoop_datanode1:
+    name: smartcity_hadoop_datanode1
+  hadoop_datanode2:
+    name: smartcity_hadoop_datanode2
+  hadoop_datanode3:
+    name: smartcity_hadoop_datanode3
+  hadoop_nm1_local:
+    name: smartcity_hadoop_nm1_local
+  hadoop_nm1_logs:
+    name: smartcity_hadoop_nm1_logs
+  hadoop_nm2_local:
+    name: smartcity_hadoop_nm2_local
+  hadoop_nm2_logs:
+    name: smartcity_hadoop_nm2_logs
+  hadoop_nm3_local:
+    name: smartcity_hadoop_nm3_local
+  hadoop_nm3_logs:
+    name: smartcity_hadoop_nm3_logs
+  hive_data:
+    name: smartcity_hive_data
