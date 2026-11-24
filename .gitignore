@@ -5,3 +5,5 @@ data/raw/**/*.topojson
 data/raw/**/*.part
 # Caché de Python
 __pycache__/
+# Landing local descomprimido para Hadoop/Hive (se reconstruye desde data/raw)
+data/hadoop/landing/
