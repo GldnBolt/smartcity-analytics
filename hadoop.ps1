@@ -1,0 +1,52 @@
+param(
+    [ValidateSet('up','prepare','load','hive-init','hive-query','demo','status','stop','reset')]
+    [string]$Action = 'status',
+    [int]$LimitMonths = 0
+)
+
+$Compose = @('-f','docker-compose.yml','-f','docker-compose.hadoop.yml','--profile','hadoop')
+
+function DC { docker compose @Compose @args }
+
+switch ($Action) {
+    'up' {
+        DC build namenode
+        DC up -d namenode datanode1 datanode2 datanode3 resourcemanager nodemanager1 nodemanager2 nodemanager3
+        DC run --rm namenode /opt/smartcity/init-hdfs.sh
+        DC up -d hiveserver2
+    }
+    'prepare' {
+        if ($LimitMonths -gt 0) {
+            python hadoop/scripts/preparar-trafico-hadoop.py --limite-meses $LimitMonths
+        } else {
+            python hadoop/scripts/preparar-trafico-hadoop.py
+        }
+    }
+    'load' {
+        DC exec namenode /opt/smartcity/cargar-hdfs.sh
+    }
+    'hive-init' {
+        DC exec hiveserver2 beeline -u 'jdbc:hive2://localhost:10000/default' -f /opt/smartcity/hive/01_esquema_hive.sql
+    }
+    'hive-query' {
+        DC exec hiveserver2 beeline -u 'jdbc:hive2://localhost:10000/smartcity' -f /opt/smartcity/hive/02_consultas_hive.sql
+    }
+    'demo' {
+        DC exec namenode /opt/smartcity/demo-hdfs.sh
+    }
+    'status' {
+        DC ps
+        DC exec namenode hdfs dfsadmin -report
+        DC exec resourcemanager yarn node -list
+        DC exec namenode hdfs dfs -du -h /smartcity
+    }
+    'stop' {
+        DC stop hiveserver2 nodemanager1 nodemanager2 nodemanager3 resourcemanager datanode1 datanode2 datanode3 namenode
+    }
+    'reset' {
+        Write-Host 'ATENCION: se eliminaran los volumenes HDFS/Hive de esta fase.' -ForegroundColor Yellow
+        DC stop hiveserver2 nodemanager1 nodemanager2 nodemanager3 resourcemanager datanode1 datanode2 datanode3 namenode
+        docker rm -f smartcity-hive smartcity-nodemanager1 smartcity-nodemanager2 smartcity-nodemanager3 smartcity-resourcemanager smartcity-datanode1 smartcity-datanode2 smartcity-datanode3 smartcity-namenode 2>$null
+        docker volume rm -f smartcity_hadoop_namenode smartcity_hadoop_datanode1 smartcity_hadoop_datanode2 smartcity_hadoop_datanode3 smartcity_hadoop_nm1_local smartcity_hadoop_nm1_logs smartcity_hadoop_nm2_local smartcity_hadoop_nm2_logs smartcity_hadoop_nm3_local smartcity_hadoop_nm3_logs smartcity_hive_data
+    }
+}
