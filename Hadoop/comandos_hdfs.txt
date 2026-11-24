@@ -1,0 +1,28 @@
+# Comandos HDFS obligatorios - SmartCity Analytics
+# Ejecutar dentro del NameNode, por ejemplo:
+# docker compose -f docker-compose.yml -f docker-compose.hadoop.yml --profile hadoop exec namenode bash
+
+# Crear directorio
+hdfs dfs -mkdir -p /smartcity/demo
+
+# Subir archivo
+hdfs dfs -put -f /project-data/raw/madrid/fuentes.json /smartcity/demo/fuentes.json
+
+# Listar
+hdfs dfs -ls /smartcity/demo
+
+# Mostrar contenido (usar un archivo de texto pequeño)
+hdfs dfs -cat /smartcity/demo/fuentes.json | head
+
+# Descargar
+hdfs dfs -get /smartcity/demo/fuentes.json /tmp/fuentes_recuperado.json
+
+# Eliminar
+hdfs dfs -rm /smartcity/demo/fuentes.json
+hdfs dfs -rmdir /smartcity/demo
+
+# Evidencia adicional para bloques y replicación
+hdfs dfsadmin -report
+hdfs fsck /smartcity/landing/trafico_csv -files -blocks -locations
+hdfs dfs -du -h /smartcity
+hdfs dfs -count -h /smartcity
