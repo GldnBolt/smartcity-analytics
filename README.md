@@ -57,3 +57,20 @@ Ayuntamiento de Madrid (CC BY 4.0) y EMT de Madrid (condiciones de uso de la EMT
 detalle de cada archivo está en [`data/raw/README.md`](data/raw/README.md). Lo único sintético es
 el consumo eléctrico horario (no hay dato abierto) y el ciclo de atención de las alertas; ambos
 están marcados como tales en los datos.
+
+## Hadoop/HDFS + Hive — Fase 4
+
+La capa histórica distribuida está implementada en [`hadoop/`](hadoop/README.md) mediante un overlay de Docker Compose (`docker-compose.hadoop.yml`): 1 NameNode, 3 DataNodes con replicación 2, YARN con 3 NodeManagers y HiveServer2. El histórico completo de tráfico (mediciones de 15 minutos) se conserva en HDFS y se expone como una tabla externa Hive particionada por año y mes.
+
+Inicio rápido en Windows:
+
+```powershell
+.\hadoop.ps1 up
+.\hadoop.ps1 prepare -LimitMonths 2   # primero validar con una muestra
+.\hadoop.ps1 load
+.\hadoop.ps1 hive-init
+.\hadoop.ps1 hive-query
+.\hadoop.ps1 demo
+```
+
+Para la ejecución final se repite `prepare` sin `-LimitMonths` y se vuelve a cargar HDFS. Véase [`hadoop/README.md`](hadoop/README.md) para la estructura, conceptos y evidencias requeridas para la defensa.

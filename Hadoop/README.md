@@ -1,0 +1,187 @@
+# Fase 4 — Hadoop/HDFS + Hive
+
+Esta fase agrega almacenamiento distribuido real al proyecto sin modificar PostgreSQL ni MongoDB.
+
+## Arquitectura
+
+```text
+                    HDFS
+              ┌── NameNode ──┐
+              │              │
+        DataNode 1      DataNode 2      DataNode 3
+              └──── replicación = 2 ────────┘
+                     │
+                     ├── RAW (archivos originales)
+                     ├── LANDING (CSV tráfico particionado)
+                     ├── PROCESSED (reservado para Spark)
+                     └── ANALYTICS (reservado para resultados)
+
+                    YARN
+             ResourceManager
+              /      |      \
+          NM 1      NM 2     NM 3
+                    │
+                  Hive
+```
+
+## Por qué estas decisiones
+
+- **3 DataNodes**: permiten demostrar distribución entre nodos y pérdida de un nodo sin representar un clúster innecesariamente grande para una PC de 32 GB RAM.
+- **Replicación 2**: mantiene dos copias de cada bloque y reduce el costo de almacenamiento respecto a replicación 3.
+- **Bloques de 128 MB**: tamaño estándar apropiado para archivos históricos grandes y evita millones de archivos/bloques pequeños.
+- **RAW + LANDING**: los ZIP originales se preservan sin alterar; Hive necesita los CSV descomprimidos para consultar el histórico.
+- **Particiones `anio`/`mes`**: el histórico ya está naturalmente separado por mes y permite partition pruning en Hive y posteriormente Spark.
+- **YARN**: permite ejecutar el motor MapReduce de Hive sobre varios NodeManagers.
+
+## Versiones
+
+- Hadoop: `apache/hadoop:3.4.1`
+- Hive: `apache/hive:4.1.0`
+
+Se fija Hadoop 3.4.1 porque es la versión con la que Apache Hive 4.1.0 declara compatibilidad.
+
+## 0. Requisitos
+
+- Docker Desktop encendido.
+- Datos descargados, al menos tráfico:
+
+```powershell
+docker compose run --rm ingesta trafico
+```
+
+## 1. Levantar el clúster
+
+Windows:
+
+```powershell
+.\hadoop.ps1 up
+```
+
+Linux/macOS:
+
+```bash
+./hadoop.sh up
+```
+
+Interfaces:
+
+- NameNode: http://localhost:9870
+- ResourceManager: http://localhost:8088
+- HiveServer2 UI: http://localhost:10002
+- DataNodes: http://localhost:9864, `9865`, `9866`
+
+## 2. Preparar el histórico
+
+Para una prueba rápida con 2 meses:
+
+```powershell
+.\hadoop.ps1 prepare -LimitMonths 2
+```
+
+Para la carga final de los 24 meses:
+
+```powershell
+.\hadoop.ps1 prepare
+```
+
+La salida local se genera en `data/hadoop/landing/trafico/anio=AAAA/mes=MM/` y no se versiona en Git.
+
+## 3. Cargar a HDFS
+
+```powershell
+.\hadoop.ps1 load
+```
+
+Se crea:
+
+```text
+/smartcity/
+├── raw/
+│   ├── manifiestos/
+│   ├── trafico_zip/
+│   ├── aire/
+│   ├── meteo/
+│   ├── ruido/
+│   ├── incidentes/
+│   ├── parking/
+│   └── transporte/
+├── landing/
+│   └── trafico_csv/
+│       ├── anio=2024/mes=01/...
+│       └── anio=2025/mes=12/...
+├── processed/
+└── analytics/
+```
+
+## 4. Crear tabla Hive
+
+```powershell
+.\hadoop.ps1 hive-init
+```
+
+La tabla `smartcity.trafico_historico` es **EXTERNAL**: Hive almacena metadatos, mientras los datos permanecen en HDFS.
+
+## 5. Ejecutar las consultas Hadoop/Hive
+
+```powershell
+.\hadoop.ps1 hive-query
+```
+
+Incluye conteos por sensor, sensor con mayor volumen, promedios históricos, congestión, errores, evolución horaria, velocidad M30 y comparación entre años.
+
+## 6. Demostración de comandos HDFS obligatorios
+
+```powershell
+.\hadoop.ps1 demo
+```
+
+El script ejecuta y deja evidencia de:
+
+- `hdfs dfs -mkdir`
+- `hdfs dfs -put`
+- `hdfs dfs -ls`
+- `hdfs dfs -cat`
+- `hdfs dfs -get`
+- `hdfs dfs -rm`
+- `hdfs fsck ... -blocks -locations`
+
+## 7. Verificar distribución
+
+```powershell
+.\hadoop.ps1 status
+```
+
+Para demostrar los bloques de un archivo concreto:
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.hadoop.yml --profile hadoop exec namenode \
+  hdfs fsck /smartcity/landing/trafico_csv -files -blocks -locations
+```
+
+El resultado debe mostrar bloques ubicados en distintos DataNodes y dos réplicas por bloque.
+
+## 8. Detener sin borrar datos
+
+```powershell
+.\hadoop.ps1 stop
+```
+
+## 9. Reiniciar completamente la fase Hadoop
+
+```powershell
+.\hadoop.ps1 reset
+```
+
+**Advertencia:** elimina los volúmenes HDFS y el metastore de Hive.
+
+## Evidencias para la defensa
+
+Capturar:
+
+1. UI del NameNode mostrando 3 DataNodes activos.
+2. `hdfs dfsadmin -report`.
+3. `hdfs fsck ... -blocks -locations` mostrando replicación 2.
+4. estructura `/smartcity` con `hdfs dfs -ls -R`.
+5. consulta Hive sobre varios meses.
+6. UI de YARN durante una consulta Hive.
+7. tiempos de `03_benchmark_hive.sql` para la futura comparación entre motores.

@@ -5,7 +5,7 @@
 #
 # Flujo: datos crudos -> staging -> PostgreSQL (maestros + transporte, fuente de verdad)
 #                     -> MongoDB (lecturas IoT; lee los maestros desde PostgreSQL)
-# Hadoop y Spark se agregan en su fase.
+# Hadoop/Hive se agregan mediante docker-compose.hadoop.yml; Spark se agrega en su fase.
 
 name: smartcity
 
