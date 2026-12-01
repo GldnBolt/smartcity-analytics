@@ -24,6 +24,7 @@ paginas = {
     "Big Data": [
         st.Page("paginas/spark.py", title="Análisis Spark", icon="✨"),
         st.Page("paginas/hadoop.py", title="Hadoop y Hive", icon="🐘"),
+        st.Page("paginas/comparacion.py", title="Comparación tecnológica", icon="⚖️"),
     ],
 }
 

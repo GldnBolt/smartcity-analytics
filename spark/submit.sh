@@ -10,6 +10,7 @@
 #   etl_trafico         HDFS /smartcity/landing/trafico_csv (CSV)        -> HDFS /smartcity/processed (Parquet)
 #   mediciones_diarias  HDFS processed/lecturas                          -> PostgreSQL mediciones_diarias
 #   analisis            9 análisis de la rúbrica                         -> PostgreSQL esquema analitica + HDFS /smartcity/analytics
+#   benchmark           comparación experimental (no forma parte de "todo") -> PostgreSQL analitica.benchmark
 set -euo pipefail
 
 DIR=/opt/smartcity/spark
@@ -57,11 +58,11 @@ case "$JOB" in
     ejecutar mediciones_diarias
     ejecutar analisis
     ;;
-  etl_lecturas|etl_trafico|mediciones_diarias|analisis)
+  etl_lecturas|etl_trafico|mediciones_diarias|analisis|benchmark)
     ejecutar "$JOB" "$@"
     ;;
   *)
-    echo "Uso: submit.sh {todo|etl_lecturas|etl_trafico|mediciones_diarias|analisis} [args]" >&2
+    echo "Uso: submit.sh {todo|etl_lecturas|etl_trafico|mediciones_diarias|analisis|benchmark} [args]" >&2
     exit 2
     ;;
 esac

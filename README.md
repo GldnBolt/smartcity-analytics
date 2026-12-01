@@ -52,6 +52,8 @@ Conexiones locales:
 | [`docker/python/`](docker/python/) | Imagen de Python que comparten la ingesta, el extractor y el importador |
 | [`spark/`](spark/README.md) | Trabajos PySpark sobre YARN: ETL al Data Lake, `mediciones_diarias` y los 9 análisis |
 | [`dashboard/`](dashboard/README.md) | Dashboard integrado en Streamlit |
+| [`comparacion/`](comparacion/benchmark.py) | Comparación experimental: la misma pregunta en las cuatro tecnologías |
+| [`docs/`](docs/) | [Comparación tecnológica](docs/comparacion_tecnologica.md) y [normalización 3FN](docs/normalizacion_3fn.md) |
 
 ## Fuentes y licencias
 
