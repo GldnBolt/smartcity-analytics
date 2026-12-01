@@ -41,5 +41,6 @@ parámetros de las consultas en PostgreSQL (`%(desde)s`, `ANY(%(zonas)s)`) y Mon
 
 - Los mapas usan teselas de OpenStreetMap: necesitan internet en el navegador.
 - Las consultas de Hive se ejecutan solo al pulsar el botón: sobre el CSV del histórico tardan
-  unos 3 minutos (MapReduce); sobre el Parquet que escribe Spark, 1 o 2 segundos.
+  unos 3 minutos; sobre el Parquet que escribe Spark, 1 o 2 segundos. Hive 4 ejecuta las consultas con
+  Tez en modo local dentro de HiveServer2 (no en YARN).
 - El consumo eléctrico es sintético (no hay dato abierto) y así se indica en la página de Energía.

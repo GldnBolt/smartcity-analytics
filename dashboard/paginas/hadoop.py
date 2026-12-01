@@ -67,14 +67,15 @@ try:
                      column_config={"name": "Aplicación", "applicationType": "Tipo", "state": "Estado",
                                     "finalStatus": "Resultado", "startedTime": "Inicio",
                                     "minutos": st.column_config.NumberColumn("Minutos", format="%.1f")})
-        st.caption("Hadoop · API REST del ResourceManager: trabajos de Spark y de Hive (MapReduce) ejecutados en el clúster")
+        st.caption("Hadoop · API REST del ResourceManager: trabajos ejecutados en el clúster (Spark). Hive no aparece: "
+                   "ejecuta Tez en modo local dentro de HiveServer2.")
 except cx.ErrorFuente as e:
     aviso_fuente(e)
 
 # ---------------------------------------------------------------- Hive
 st.subheader("Consultas Hive")
-st.markdown("Hive traduce SQL a trabajos MapReduce sobre YARN que leen los archivos de HDFS. Cada consulta tarda "
-            "del orden de un minuto: se ejecutan solo al pulsar el botón.")
+st.markdown("Hive 4 compila cada consulta a un DAG de Tez que lee los archivos de HDFS (en modo local, dentro de "
+            "HiveServer2). Sobre el CSV del histórico tarda minutos: las consultas se ejecutan solo al pulsar el botón.")
 
 anio_desde, anio_hasta = f.desde.year * 100 + f.desde.month, f.hasta.year * 100 + f.hasta.month
 CONSULTAS = {

@@ -31,7 +31,11 @@ Esta fase agrega almacenamiento distribuido real al proyecto sin modificar Postg
 - **Bloques de 128 MB**: tamaño estándar apropiado para archivos históricos grandes y evita millones de archivos/bloques pequeños.
 - **RAW + LANDING**: los ZIP originales se preservan sin alterar; Hive necesita los CSV descomprimidos para consultar el histórico.
 - **Particiones `anio`/`mes`**: el histórico ya está naturalmente separado por mes y permite partition pruning en Hive y posteriormente Spark.
-- **YARN**: permite ejecutar el motor MapReduce de Hive sobre varios NodeManagers.
+- **YARN**: reparte CPU y memoria entre los 3 NodeManagers; sobre él corren los trabajos de Spark (fase 5).
+- **Hive 4 y Tez**: Hive 4 ya no usa MapReduce (ignora `hive.execution.engine=mr`) y compila cada consulta a un
+  DAG de Tez. La imagen oficial lo ejecuta en **modo local** (`tez.local.mode=true`): el DAG corre dentro de
+  HiveServer2 leyendo los bloques de HDFS, sin repartirse en YARN. Con 8 GB de RAM es la opción estable; Tez
+  sobre YARN necesitaría publicar sus librerías en HDFS y reservar memoria para su ApplicationMaster.
 
 ## Versiones
 
