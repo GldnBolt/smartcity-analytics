@@ -17,7 +17,7 @@ El importador de MongoDB lee los sensores, barrios, distritos y umbrales de esta
 |---|---|
 | [`sql/01_esquema.sql`](sql/01_esquema.sql) | DDL. Reinicia el esquema (destructivo) y crea tablas, particiones, índices, restricciones, triggers, vista, función, vista materializada y las tablas de staging. |
 | [`sql/02_carga.sql`](sql/02_carga.sql) | DML de carga. Inserta los catálogos del proyecto y transforma las tablas de staging en el modelo con `INSERT ... SELECT`; al final vacía staging y actualiza la vista materializada y las estadísticas. |
-| [`sql/03_consultas.sql`](sql/03_consultas.sql) | 22 consultas: las 10 obligatorias del enunciado y 12 adicionales (CTE, funciones de ventana, `HAVING`, agregados, fechas, `EXPLAIN ANALYZE`). |
+| [`sql/03_consultas.sql`](sql/03_consultas.sql) | 27 consultas: las 10 obligatorias del enunciado y 17 adicionales (CTE, `HAVING`, agregados, fechas, `EXPLAIN ANALYZE`). Q23–Q27 cubren las funciones de ventana sobre series temporales: `LAG`/`LEAD`, `SUM() OVER` acumulada, medias móviles con `ROWS BETWEEN`, `NTILE`, `PERCENT_RANK`, `CUME_DIST`, `DENSE_RANK`, `ROW_NUMBER`, `FIRST_VALUE`/`LAST_VALUE` y ventanas con nombre (`WINDOW`). |
 | [`sql/04_comparacion_indices.sql`](sql/04_comparacion_indices.sql) | La misma consulta sobre la demanda sin índice y con índice. |
 | [`cargador/extraer_staging.py`](cargador/extraer_staging.py) | Extracción: copia con `COPY` a `staging.*` las filas leídas de los archivos crudos. |
 | [`cargador/maestros.py`](cargador/maestros.py) | Lee los barrios (TopoJSON) y selecciona los sensores de cada red, ubicándolos en su barrio por geometría. |

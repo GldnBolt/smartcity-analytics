@@ -259,3 +259,122 @@ WHERE id_ruta = (SELECT MIN(id) FROM rutas)
 ORDER BY fecha, hora;
 
 -- La comparacion fisica SIN indice / CON indice esta en 04_comparacion_indices.sql.
+
+-- ============================================================================
+-- Funciones de ventana sobre series temporales (requieren mediciones_diarias,
+-- que produce Spark, y demanda_ruta). WINDOW nombra la ventana para reutilizarla.
+-- ============================================================================
+
+-- Q23. Variacion diaria de NO2 por estacion con LAG/LEAD (diciembre de 2025).
+-- LAG/LEAD devuelven NULL en los extremos de cada estacion: no se inventa el dia previo.
+WITH no2 AS (
+    SELECT s.codigo, m.fecha, m.promedio
+    FROM mediciones_diarias m
+    JOIN sensores s ON s.id_sensor = m.id_sensor
+    JOIN variables v ON v.id = m.id_variable
+    WHERE v.tipo_sensor = 'calidad_aire' AND v.codigo = 'no2'
+      AND m.fecha >= DATE '2025-12-01' AND m.fecha < DATE '2026-01-01'
+)
+SELECT codigo, fecha, ROUND(promedio, 1) AS no2,
+       ROUND(LAG(promedio) OVER w, 1) AS dia_anterior,
+       ROUND(LEAD(promedio) OVER w, 1) AS dia_siguiente,
+       ROUND(promedio - LAG(promedio) OVER w, 1) AS variacion,
+       ROUND(100 * (promedio - LAG(promedio) OVER w)
+             / NULLIF(LAG(promedio) OVER w, 0), 1) AS variacion_pct
+FROM no2
+WINDOW w AS (PARTITION BY codigo ORDER BY fecha)
+ORDER BY codigo, fecha;
+
+-- Q24. Viajeros EMT por mes en 2025: acumulado del anio (SUM OVER con marco),
+-- participacion sobre el total anual y crecimiento respecto al mes anterior.
+WITH mensual AS (
+    SELECT date_trunc('month', fecha)::DATE AS mes, SUM(viajeros) AS viajeros
+    FROM demanda_ruta
+    WHERE fecha >= DATE '2025-01-01' AND fecha < DATE '2026-01-01'
+    GROUP BY 1
+)
+SELECT mes, viajeros,
+       SUM(viajeros) OVER (ORDER BY mes ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
+           AS acumulado_anio,
+       ROUND(100.0 * viajeros / SUM(viajeros) OVER (), 2) AS pct_del_anio,
+       ROUND(100.0 * (viajeros - LAG(viajeros) OVER (ORDER BY mes))
+             / NULLIF(LAG(viajeros) OVER (ORDER BY mes), 0), 2) AS crecimiento_pct
+FROM mensual
+ORDER BY mes;
+
+-- Q25. Temperatura media de la ciudad: media movil de 7 dias y dias que superan
+-- en mas de 5 grados la media de los 30 dias previos (episodios de calor o frio).
+WITH diaria AS (
+    SELECT m.fecha, AVG(m.promedio) AS temperatura, COUNT(*) AS estaciones
+    FROM mediciones_diarias m
+    JOIN variables v ON v.id = m.id_variable
+    WHERE v.tipo_sensor = 'clima' AND v.codigo = 'temperatura'
+    GROUP BY m.fecha
+), ventanas AS (
+    SELECT fecha, temperatura, estaciones,
+           AVG(temperatura) OVER (ORDER BY fecha ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS media_7d,
+           AVG(temperatura) OVER (ORDER BY fecha ROWS BETWEEN 30 PRECEDING AND 1 PRECEDING) AS media_30d_previa,
+           COUNT(*) OVER (ORDER BY fecha ROWS BETWEEN 30 PRECEDING AND 1 PRECEDING) AS dias_previos
+    FROM diaria
+)
+SELECT fecha, ROUND(temperatura, 1) AS temperatura, ROUND(media_7d, 1) AS media_7d,
+       ROUND(media_30d_previa, 1) AS media_30d_previa,
+       ROUND(temperatura - media_30d_previa, 1) AS desvio,
+       CASE WHEN temperatura > media_30d_previa THEN 'calido' ELSE 'frio' END AS episodio
+FROM ventanas
+WHERE dias_previos = 30 AND ABS(temperatura - media_30d_previa) > 5
+ORDER BY ABS(temperatura - media_30d_previa) DESC;
+
+-- Q26. Distritos por NO2 medio anual: cuartil (NTILE), percentil (PERCENT_RANK,
+-- CUME_DIST), puesto (DENSE_RANK) y cambio de puesto respecto al anio anterior.
+WITH anual AS (
+    SELECT d.nombre AS distrito, EXTRACT(YEAR FROM m.fecha)::INT AS anio,
+           AVG(m.promedio) AS no2, COUNT(DISTINCT m.id_sensor) AS estaciones
+    FROM mediciones_diarias m
+    JOIN variables v ON v.id = m.id_variable
+    JOIN sensores s ON s.id_sensor = m.id_sensor
+    JOIN ubicaciones u ON u.id_ubicacion = s.id_ubicacion
+    JOIN distritos d ON d.id = u.id_distrito
+    WHERE v.tipo_sensor = 'calidad_aire' AND v.codigo = 'no2'
+    GROUP BY d.nombre, EXTRACT(YEAR FROM m.fecha)
+), posiciones AS (
+    SELECT *,
+           DENSE_RANK() OVER (PARTITION BY anio ORDER BY no2 DESC) AS puesto,
+           NTILE(4) OVER (PARTITION BY anio ORDER BY no2 DESC) AS cuartil,
+           ROUND((100 * PERCENT_RANK() OVER (PARTITION BY anio ORDER BY no2))::NUMERIC, 1) AS percentil,
+           ROUND(CUME_DIST() OVER (PARTITION BY anio ORDER BY no2)::NUMERIC, 3) AS dist_acumulada
+    FROM anual
+)
+SELECT distrito, anio, ROUND(no2, 2) AS no2, estaciones, puesto, cuartil, percentil, dist_acumulada,
+       LAG(puesto) OVER (PARTITION BY distrito ORDER BY anio) - puesto AS puestos_subidos
+FROM posiciones
+ORDER BY anio, puesto;
+
+-- Q27. Dia de mayor consumo electrico de cada distrito (ROW_NUMBER) y su
+-- comparacion con el primer y el ultimo dia del periodo (FIRST_VALUE/LAST_VALUE).
+-- Dato sintetico: no hay consumo electrico horario abierto (ver README).
+WITH diario AS (
+    SELECT d.nombre AS distrito, m.fecha, m.promedio * m.n_lecturas AS kwh_dia
+    FROM mediciones_diarias m
+    JOIN variables v ON v.id = m.id_variable
+    JOIN sensores s ON s.id_sensor = m.id_sensor
+    JOIN ubicaciones u ON u.id_ubicacion = s.id_ubicacion
+    JOIN distritos d ON d.id = u.id_distrito
+    WHERE v.tipo_sensor = 'energia' AND v.codigo = 'consumo_kwh'
+), ordenado AS (
+    SELECT distrito, fecha, kwh_dia,
+           ROW_NUMBER() OVER (PARTITION BY distrito ORDER BY kwh_dia DESC, fecha) AS orden,
+           FIRST_VALUE(kwh_dia) OVER per AS kwh_primer_dia,
+           LAST_VALUE(kwh_dia) OVER per AS kwh_ultimo_dia,
+           AVG(kwh_dia) OVER (PARTITION BY distrito) AS kwh_dia_medio
+    FROM diario
+    WINDOW per AS (PARTITION BY distrito ORDER BY fecha
+                   ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)
+)
+SELECT distrito, fecha AS dia_pico, ROUND(kwh_dia) AS kwh_pico,
+       ROUND(kwh_dia_medio) AS kwh_dia_medio,
+       ROUND(100 * (kwh_dia / kwh_dia_medio - 1), 1) AS pct_sobre_media,
+       ROUND(kwh_primer_dia) AS kwh_primer_dia, ROUND(kwh_ultimo_dia) AS kwh_ultimo_dia
+FROM ordenado
+WHERE orden = 1
+ORDER BY kwh_pico DESC;
