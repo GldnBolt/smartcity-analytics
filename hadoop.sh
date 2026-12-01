@@ -8,7 +8,7 @@ case "$ACTION" in
   up)
     "${DC[@]}" build namenode
     "${DC[@]}" up -d namenode datanode1 datanode2 datanode3 resourcemanager nodemanager1 nodemanager2 nodemanager3
-    "${DC[@]}" run --rm namenode /opt/smartcity/init-hdfs.sh
+    "${DC[@]}" exec namenode /opt/smartcity/init-hdfs.sh
     "${DC[@]}" up -d hiveserver2
     ;;
   prepare)
@@ -18,6 +18,13 @@ case "$ACTION" in
   hive-init) "${DC[@]}" exec hiveserver2 beeline -u 'jdbc:hive2://localhost:10000/default' -f /opt/smartcity/hive/01_esquema_hive.sql ;;
   hive-query) "${DC[@]}" exec hiveserver2 beeline -u 'jdbc:hive2://localhost:10000/smartcity' -f /opt/smartcity/hive/02_consultas_hive.sql ;;
   demo) "${DC[@]}" exec namenode /opt/smartcity/demo-hdfs.sh ;;
+  spark-build) "${DC[@]}" build namenode && "${DC[@]}" build spark ;;
+  spark)
+    # ./hadoop.sh spark [trabajo] [args...]   p. ej. ./hadoop.sh spark etl_trafico --desde 2025-01
+    shift
+    "${DC[@]}" stop hiveserver2   # libera RAM para los executors
+    "${DC[@]}" run --rm --service-ports spark "${@:-todo}"
+    ;;
   status)
     "${DC[@]}" ps
     "${DC[@]}" exec namenode hdfs dfsadmin -report
@@ -30,5 +37,5 @@ case "$ACTION" in
     docker rm -f smartcity-hive smartcity-nodemanager1 smartcity-nodemanager2 smartcity-nodemanager3 smartcity-resourcemanager smartcity-datanode1 smartcity-datanode2 smartcity-datanode3 smartcity-namenode 2>/dev/null || true
     docker volume rm -f smartcity_hadoop_namenode smartcity_hadoop_datanode1 smartcity_hadoop_datanode2 smartcity_hadoop_datanode3 smartcity_hadoop_nm1_local smartcity_hadoop_nm1_logs smartcity_hadoop_nm2_local smartcity_hadoop_nm2_logs smartcity_hadoop_nm3_local smartcity_hadoop_nm3_logs smartcity_hive_data || true
     ;;
-  *) echo "Uso: ./hadoop.sh {up|prepare [meses]|load|hive-init|hive-query|demo|status|stop|reset}" >&2; exit 2 ;;
+  *) echo "Uso: ./hadoop.sh {up|prepare [meses]|load|hive-init|hive-query|demo|spark-build|spark [trabajo] [args]|status|stop|reset}" >&2; exit 2 ;;
 esac

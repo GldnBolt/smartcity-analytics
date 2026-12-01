@@ -206,6 +206,42 @@ services:
       retries: 40
       start_period: 40s
 
+  # Fase 5: cliente Spark. Envía los trabajos PySpark a YARN (deploy-mode client): el driver corre
+  # aquí y los executors en los NodeManagers. Se usa con `run`, no queda encendido:
+  #   .\hadoop.ps1 spark [-Job analisis]
+  spark:
+    build:
+      context: ./spark
+      dockerfile: docker/Dockerfile
+    image: smartcity-spark:3.5.5
+    hostname: spark
+    profiles: ["hadoop"]
+    depends_on:
+      namenode:
+        condition: service_healthy
+      resourcemanager:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    environment:
+      PG_URL: jdbc:postgresql://postgres:5432/smartcity
+      PG_USER: smartcity
+      PG_PASSWORD: smartcity
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: smartcity
+    ports:
+      - "4040:4040"   # Spark UI del trabajo en curso
+    volumes:
+      - ./spark:/opt/smartcity/spark:ro
+      - ./hadoop/conf/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./hadoop/conf/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+      - ./hadoop/conf/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
+      - ./hadoop/conf/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
+    entrypoint: ["bash", "/opt/smartcity/spark/submit.sh"]
+    command: ["todo"]
+
 volumes:
   hadoop_namenode:
     name: smartcity_hadoop_namenode

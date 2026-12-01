@@ -1,7 +1,11 @@
 param(
-    [ValidateSet('up','prepare','load','hive-init','hive-query','demo','status','stop','reset')]
+    [ValidateSet('up','prepare','load','hive-init','hive-query','demo','spark-build','spark','status','stop','reset')]
     [string]$Action = 'status',
-    [int]$LimitMonths = 0
+    [int]$LimitMonths = 0,
+    # spark: trabajo a ejecutar (todo, etl_lecturas, etl_trafico, mediciones_diarias, analisis)
+    [string]$Job = 'todo',
+    # spark: argumentos extra del trabajo, p. ej. -JobArgs '--desde 2025-01 --hasta 2025-03'
+    [string]$JobArgs = ''
 )
 
 $Compose = @('-f','docker-compose.yml','-f','docker-compose.hadoop.yml','--profile','hadoop')
@@ -12,7 +16,7 @@ switch ($Action) {
     'up' {
         DC build namenode
         DC up -d namenode datanode1 datanode2 datanode3 resourcemanager nodemanager1 nodemanager2 nodemanager3
-        DC run --rm namenode /opt/smartcity/init-hdfs.sh
+        DC exec namenode /opt/smartcity/init-hdfs.sh
         DC up -d hiveserver2
     }
     'prepare' {
@@ -33,6 +37,17 @@ switch ($Action) {
     }
     'demo' {
         DC exec namenode /opt/smartcity/demo-hdfs.sh
+    }
+    'spark-build' {
+        DC build namenode
+        DC build spark
+    }
+    'spark' {
+        # Libera ~2 GB de RAM para los executors: Hive no participa en los trabajos de Spark.
+        DC stop hiveserver2
+        $extra = @()
+        if ($JobArgs) { $extra = $JobArgs -split '\s+' }
+        DC run --rm --service-ports spark $Job @extra
     }
     'status' {
         DC ps

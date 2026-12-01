@@ -41,6 +41,9 @@ services:
   mongo:
     image: mongo:7.0
     container_name: smartcity-mongo
+    # La caché de WiredTiger toma por defecto ~50 % de la RAM de Docker; con 8 GB compite con
+    # Hadoop/Spark y el kernel termina el proceso. 1 GB basta para este volumen de datos.
+    command: ["--wiredTigerCacheSizeGB", "1"]
     ports:
       - "27017:27017"
     volumes:
