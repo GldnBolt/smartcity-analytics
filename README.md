@@ -7,7 +7,7 @@ EMT (2024–2025). Cada tecnología guarda el tipo de dato para el que es más a
 |---|---|---:|
 | **PostgreSQL** ([`postgres/`](postgres/README.md)) | Datos estructurados y relacionales: territorio (distritos, barrios), sensores, variables, umbrales, organismos y transporte público (rutas, paradas, recorridos, flota, demanda de viajeros). **Fuente de verdad de los maestros.** | ≈ 2,74 M filas |
 | **MongoDB** ([`mongodb/`](mongodb/README.md)) | Datos semiestructurados de los sensores IoT: lecturas (cada estación mide variables distintas), alertas, eventos e incidentes con texto libre. | ≈ 2,19 M documentos |
-| **Hadoop / Spark** ([`hadoop/`](hadoop/README.md), [`spark/`](spark/README.md)) | Histórico completo de tráfico (~320 M registros, ~19 GB) en HDFS y procesamiento distribuido con Spark sobre YARN: produce `mediciones_diarias` y las tablas analíticas (`analitica.*`) en PostgreSQL. | — |
+| **Hadoop / Spark** ([`hadoop/`](hadoop/README.md), [`spark/`](spark/README.md)) | Histórico completo de tráfico (314 M registros, 17,4 GB) en HDFS y procesamiento distribuido con Spark sobre YARN: produce `mediciones_diarias` y las tablas analíticas (`analitica.*`) en PostgreSQL. | — |
 
 ## Flujo de datos
 

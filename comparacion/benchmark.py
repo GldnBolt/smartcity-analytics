@@ -35,10 +35,10 @@ SENSOR, FECHA = "AIR-008", "2025-01-15"
 DIA_UTC = (datetime(2025, 1, 14, 23, tzinfo=timezone.utc), datetime(2025, 1, 15, 23, tzinfo=timezone.utc))
 
 NO_APLICA = {
-    ("E3", "PostgreSQL"): "No guarda el histórico de 15 minutos (~320 M filas, ~19 GB): solo resúmenes diarios. "
+    ("E3", "PostgreSQL"): "No guarda el histórico de 15 minutos (314 M filas, 17,4 GB): solo resúmenes diarios. "
                           "Cargarlo exigiría índices y almacenamiento de varias veces su tamaño para un dato "
                           "que solo se lee en lote.",
-    ("E3", "MongoDB"): "Solo guarda 57 puntos de tráfico seleccionados, agregados por hora (~1 % del histórico): "
+    ("E3", "MongoDB"): "Solo guarda 63 puntos de tráfico seleccionados (57 con lecturas), agregados por hora (~1 % del histórico): "
                        "los documentos y sus índices multiplicarían el tamaño sin aportar consultas puntuales.",
 }
 

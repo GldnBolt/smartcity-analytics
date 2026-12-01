@@ -55,5 +55,5 @@ tamaño correcto, lo omite.
 56 archivos, ~2,2 GB comprimidos.
 
 - Demanda de la EMT: ~2,7 M de filas (viajeros por línea, día y hora) en 2024–2025.
-- Histórico de tráfico: ~13,5 M de mediciones por mes, ~320 M en 2024–2025 (~19 GB sin
+- Histórico de tráfico: ~13,5 M de mediciones por mes, 314 M en 2024–2025 (17,4 GB sin
   comprimir). Es la entrada principal de HDFS y Spark.

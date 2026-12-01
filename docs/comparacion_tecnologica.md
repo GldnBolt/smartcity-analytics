@@ -48,7 +48,7 @@ La página **Comparación tecnológica** del dashboard muestra lo mismo con los 
 | Maestros y transporte EMT | ≈ 2,7 M filas | PostgreSQL |
 | Resúmenes diarios (producidos por Spark) | 572 mil filas | PostgreSQL |
 | Lecturas, alertas, eventos e incidentes IoT | ≈ 2,2 M documentos | MongoDB |
-| Histórico de tráfico de 15 minutos (2 años) | ≈ 320 M registros, ≈ 19 GB | HDFS (bloques de 128 MB, replicación 2, 3 DataNodes) |
+| Histórico de tráfico de 15 minutos (2 años) | 314 M registros, 17,4 GB de CSV | HDFS (bloques de 128 MB, replicación 2, 3 DataNodes) |
 
 El histórico de tráfico es cuatro veces más grande que todo lo demás junto y solo se lee en lote. En
 una base de datos necesitaría índices de varias veces su tamaño sin ganar consultas puntuales útiles.
@@ -73,8 +73,8 @@ En HDFS se reparte entre nodos y crece agregando DataNodes.
 - Cada ejecución guarda su resultado, para verificar que todas las tecnologías dan la misma respuesta.
 - La caché de resultados de Hive se verificó: con ella desactivada, los tiempos no cambian.
 - Entorno: portátil con Docker Desktop (8 GB). HDFS con 3 DataNodes y Spark con 3 executors de 512 MB
-  sobre YARN. Hive 4 ejecuta Tez en modo local dentro de HiveServer2. El histórico medido son 4 meses
-  (enero y octubre de 2024 y 2025): **52 M registros, 3,2 GB de CSV**.
+  sobre YARN. Hive 4 ejecuta Tez en modo local dentro de HiveServer2. Histórico completo: **24 meses,
+  314 M registros, 17,4 GB de CSV** (`hdfs dfs -du`).
 - Para reproducirlo:
   ```powershell
   docker compose --profile dashboard run --rm dashboard python -m comparacion.benchmark   # PostgreSQL, MongoDB, Hive
@@ -86,40 +86,57 @@ En HDFS se reparte entre nodos y crece agregando DataNodes.
 
 | Tecnología | Cómo lo resuelve | Mediana | Resultado |
 |---|---|---:|---:|
-| PostgreSQL | Índice de la PK de `mediciones_diarias` | **0,5 ms** | 82,583 µg/m³ |
-| MongoDB | Índice `{sensor_id, ts}`, 24 documentos | **0,7 ms** | 82,583 µg/m³ |
-| Hive | Parquet con poda de particiones `tipo/anio` | 1,1 s | 82,583 µg/m³ |
-| Spark | Parquet con poda de particiones, sobre YARN | 3,8 s | 82,583 µg/m³ |
+| PostgreSQL | Índice de la PK de `mediciones_diarias` | **0,9 ms** | 82,583 µg/m³ |
+| MongoDB | Índice `{sensor_id, ts}`, 24 documentos | **1,9 ms** | 82,583 µg/m³ |
+| Spark | Parquet con poda de particiones, sobre YARN | 0,58 s | 82,583 µg/m³ |
+| Hive | Parquet con poda de particiones `tipo/anio` | 0,92 s | 82,583 µg/m³ |
 
 ### E2 · Agregación global: promedio de cada variable IoT (8,8 M observaciones)
 
 | Tecnología | Cómo lo resuelve | Mediana | Resultado |
 |---|---|---:|---:|
-| PostgreSQL | `sum(promedio·n)/sum(n)` sobre 572 mil resúmenes diarios | **76 ms** | 40 variables; NO2 = 22,821 |
-| Spark | Parquet en formato largo | 0,9 s | 40 variables; NO2 = 22,821 |
-| Hive | Parquet en formato largo | 1,7 s | 40 variables; NO2 = 22,821 |
-| MongoDB | `$objectToArray` + `$group` sobre 2,1 M documentos | 6,0 s | 40 variables; NO2 = 22,821 |
+| PostgreSQL | `sum(promedio·n)/sum(n)` sobre 572 mil resúmenes diarios | **92 ms** | 40 variables; NO2 = 22,821 |
+| Spark | Parquet en formato largo | 1,1 s | 40 variables; NO2 = 22,821 |
+| Hive | Parquet en formato largo | 2,9 s | 40 variables; NO2 = 22,821 |
+| MongoDB | `$objectToArray` + `$group` sobre 2,1 M documentos | 8,2 s | 40 variables; NO2 = 22,821 |
 
-### E3 · Escaneo masivo: intensidad media mensual del histórico de tráfico
+### E3 · Escaneo masivo: intensidad media mensual del histórico de tráfico (24 meses)
 
 | Tecnología | Cómo lo resuelve | Mediana | Resultado (enero 2024) |
 |---|---|---:|---:|
-| Spark | Parquet agregado por punto y hora (capa `processed`) | **0,8 s** | 351,64 veh/h |
-| Spark | CSV de 15 minutos, 3 executors | 18,2 s | 351,64 veh/h |
-| Hive | CSV de 15 minutos, Tez local | 174,2 s | 351,64 veh/h |
+| Spark | Parquet agregado por punto y hora (capa `processed`) | **2,3 s** | 351,64 veh/h |
+| Spark | CSV de 15 minutos, 3 executors | 85 s | 351,64 veh/h |
+| Hive | CSV de 15 minutos, Tez local | 1 479 s (24,7 min) | 351,64 veh/h |
 | PostgreSQL | No aplica: solo guarda resúmenes diarios | — | — |
-| MongoDB | No aplica: solo 57 puntos seleccionados, por hora (≈ 1 % del histórico) | — | — |
+| MongoDB | No aplica: solo 63 puntos seleccionados (57 con lecturas), por hora (≈ 1 % del histórico) | — | — |
+
+### Escalamiento: de 4 a 24 meses (6 veces más datos)
+
+El experimento se midió primero con 4 meses (52 M registros) y luego con los 24 (314 M):
+
+| E3 | 4 meses | 24 meses | Crecimiento |
+|---|---:|---:|---:|
+| Hive · CSV | 174 s | 1 479 s | ×8,5 |
+| Spark · CSV | 18,2 s | 85,2 s | ×4,7 |
+| Spark · Parquet | 0,83 s | 2,26 s | ×2,7 |
+
+Con 6 veces más datos, Hive en una sola JVM crece más que el volumen: también compite por memoria con
+el resto de los contenedores. Spark crece menos que el volumen porque reparte la lectura entre 3
+executors y amortiza su costo fijo de arranque.
 
 ### Almacenamiento
 
 | Tecnología | Objeto | Registros | Tamaño |
 |---|---|---:|---:|
-| HDFS | Histórico de tráfico en CSV (4 meses) | 52 M | 3,2 GB (6,3 GB con 2 réplicas) |
-| HDFS | Histórico agregado por hora en Parquet | 13,5 M | 103 MB (205 MB con réplicas) |
+| HDFS | Histórico de tráfico en CSV de 15 min (24 meses) | 314 M | 18,7 GB (37,4 GB con 2 réplicas) |
+| HDFS | Histórico agregado por punto y hora en Parquet | — | 0,63 GB (1,27 GB con réplicas) |
 | HDFS | Lecturas IoT en Parquet (formato largo) | 8,8 M observaciones | 30 MB (61 MB con réplicas) |
 | MongoDB | `lecturas` (datos + índices) | 2,1 M documentos | 268 MB |
 | PostgreSQL | `demanda_ruta` (datos + índices) | 2,7 M filas | 251 MB |
 | PostgreSQL | `mediciones_diarias` (datos + índices) | 572 mil filas | 90 MB |
+
+Los tamaños están en GB decimales (10⁹ bytes). `hdfs dfs -du -h` muestra el mismo CSV como 17,4 G, porque
+usa GiB (2³⁰ bytes).
 
 ### Experimentos previos de cada motor
 
@@ -132,23 +149,28 @@ En HDFS se reparte entre nodos y crece agregando DataNodes.
   - Una *time series collection* ocupa 18 veces menos y agrega 3 veces más rápido.
   - `insertMany` en lotes ingiere 29 veces más rápido que `insertOne`.
 - **Spark:** el tiempo de cada paso del pipeline queda en `analitica.ejecuciones`. Por ejemplo, el ETL
-  del CSV a Parquet de 52 M registros tarda ≈ 1 min.
+  del CSV a Parquet tarda unos 2 min 15 s por trimestre (~40 M registros), unos 18 minutos para los
+  314 M registros.
 
 ## 4. Conclusiones
 
-1. **Los índices dominan las consultas puntuales.** En E1, PostgreSQL y MongoDB responden en menos de
-   1 ms, entre 1 500 y 7 500 veces antes que Hive y Spark. Estos dos no tienen índices: aun con poda de
-   particiones abren archivos, y Spark además paga la planificación y el envío de tareas a YARN. En una
-   consulta tan pequeña ese costo fijo domina, y por eso Spark resulta más lento que Hive.
-2. **Preagregar es la optimización más efectiva.** En E2, PostgreSQL responde en 76 ms a partir de los
-   resúmenes diarios. MongoDB recorre los 2,1 M documentos y tarda 80 veces más, con el mismo resultado.
+1. **Los índices dominan las consultas puntuales.** En E1, PostgreSQL y MongoDB responden en 1–2 ms,
+   entre 300 y 1 000 veces antes que Spark y Hive.
+   - Estos dos no tienen índices: aun con poda de particiones abren archivos, y Spark además paga la
+     planificación y el envío de tareas a YARN.
+   - En una consulta tan pequeña ese costo fijo domina y varía mucho según la carga de la máquina: en
+     otra corrida, Spark tardó 3,8 s en E1.
+2. **Preagregar es la optimización más efectiva.** En E2, PostgreSQL responde en 92 ms a partir de los
+   resúmenes diarios. MongoDB recorre los 2,1 M documentos y tarda 89 veces más, con el mismo resultado.
    Esos resúmenes los calcula Spark: la capa analítica alimenta a la transaccional.
-3. **Con volumen, la distribución y el formato importan más que el lenguaje.** En E3, Spark lee el
-   mismo CSV 9,5 veces más rápido que Hive.
+3. **Con volumen, la distribución y el formato importan más que el lenguaje.** En E3, sobre los 314 M
+   registros, Spark lee el mismo CSV 17 veces más rápido que Hive.
    - Spark reparte el trabajo entre 3 executors y procesa en memoria; Hive, en este entorno, ejecuta Tez
      en una sola JVM local.
-   - Pasar el CSV a Parquet agregado (lo que hace `etl_trafico`) baja la consulta a menos de 1 s (×22) y
-     el espacio en HDFS 30 veces.
+   - Además, la diferencia crece con el volumen: era ×9,5 con 4 meses.
+   - Pasar el CSV a Parquet agregado (lo que hace `etl_trafico`) baja la consulta de 85 s a 2,3 s (×38) y
+     el espacio en HDFS 30 veces. De Hive sobre CSV a Spark sobre Parquet, la misma respuesta llega 650
+     veces antes.
 4. **Cada tecnología guarda lo que le corresponde.**
    - Cargar el histórico de tráfico en PostgreSQL o MongoDB multiplicaría el almacenamiento por los
      índices para un dato que solo se lee en lote.
@@ -159,9 +181,10 @@ En HDFS se reparte entre nodos y crece agregando DataNodes.
 
 ### Limitaciones del experimento
 
-- Una sola máquina con 8 GB: los "nodos" son contenedores que comparten disco y CPU. En un clúster real,
-  HDFS y Spark escalarían con más máquinas, y la ventaja de Spark en E3 crecería con el volumen.
-- Se midieron 4 de los 24 meses del histórico. Hive y Spark escalan de forma aproximadamente lineal con
-  el volumen recorrido.
+- Una sola máquina con 8 GB para Docker: los "nodos" son contenedores que comparten disco, CPU y memoria.
+  Durante las mediciones, Windows tenía poca RAM libre, lo que penaliza más a los procesos largos (Hive
+  sobre CSV). En un clúster real, HDFS y Spark escalarían agregando máquinas.
+- Las consultas cortas de Spark y Hive (E1, E2) varían entre corridas según la carga de YARN y del
+  equipo. Se reporta la mediana de 3 ejecuciones, pero conviene leerlas como orden de magnitud.
 - Hive corre Tez en modo local. Configurar Tez sobre YARN lo distribuiría, pero necesitaría más memoria
   de la disponible.

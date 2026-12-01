@@ -28,7 +28,7 @@ Decisiones:
   la misma JVM. Se agrega Python solo al cliente; los executors no lo necesitan porque los trabajos
   usan **solo DataFrames y Spark SQL, sin UDF de Python** (todo corre en la JVM). Por la misma razón,
   las tablas pequeñas se crean con `comun.tabla_local` y no con `spark.createDataFrame(lista)`.
-- **Capa `processed` en Parquet**: el CSV de tráfico (~320 M filas) se lee una sola vez y se agrega por
+- **Capa `processed` en Parquet**: el CSV de tráfico (314 M filas) se lee una sola vez y se agrega por
   punto y hora (~4x menos filas, columnar y comprimido); los análisis leen ese Parquet en segundos.
   Las lecturas de MongoDB pasan a formato largo (sensor, hora, variable, valor): un esquema fijo
   para sensores con variables distintas.

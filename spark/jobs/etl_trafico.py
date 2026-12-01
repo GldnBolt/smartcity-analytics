@@ -1,6 +1,6 @@
 """ETL del histórico de tráfico en HDFS: CSV de 15 minutos (landing) -> Parquet por punto y hora.
 
-Entrada:  /smartcity/landing/trafico_csv/anio=AAAA/mes=MM/*.csv   (~320 M filas, ~19 GB, todos los
+Entrada:  /smartcity/landing/trafico_csv/anio=AAAA/mes=MM/*.csv   (314 M filas, 17,4 GB, todos los
           puntos de medida de Madrid, la misma que consulta Hive)
 Salida:   /smartcity/processed/trafico_punto_hora   (particionado por anio/mes, ~4x menos filas,
           columnar y comprimido: los análisis lo leen en segundos en lugar de volver a leer el CSV)

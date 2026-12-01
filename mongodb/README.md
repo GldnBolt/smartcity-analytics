@@ -67,8 +67,8 @@ con Compass o con Streamlit se usa `mongodb://localhost:27017`, base `smartcity`
 Además: **43 227 alertas**, **8 849 eventos** y **4 127 incidentes reales** de Calle 30.
 El mínimo exigido es de 500 000 documentos.
 
-**Selección de puntos de tráfico.** Madrid tiene unos 5 000 puntos de medida (unos 320 millones
-de registros en dos años, alrededor de 19 GB). Ese histórico completo es para HDFS y Spark. En
+**Selección de puntos de tráfico.** Madrid tiene unos 5 000 puntos de medida (314 millones
+de registros en dos años, 17,4 GB de CSV). Ese histórico completo es para HDFS y Spark. En
 MongoDB entran 63 puntos: los 2 más cercanos a cada estación de calidad del aire (para poder
 correlacionar tráfico y contaminación), al menos 2 por distrito y 8 de Calle 30, que son los
 únicos que miden velocidad.

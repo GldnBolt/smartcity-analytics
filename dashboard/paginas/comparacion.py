@@ -52,7 +52,7 @@ c2.markdown("""**Por volumen**
 
 - Maestros y transporte: ~2,7 M filas, caben con holgura en **PostgreSQL**.
 - Lecturas IoT: 2,1 M documentos con índices compuestos y geoespaciales en **MongoDB**.
-- Histórico de tráfico: ~320 M registros y ~19 GB, cuatro veces el tamaño de todo lo demás. Se reparte en bloques de
+- Histórico de tráfico: 314 M registros y 17,4 GB de CSV, varias veces el tamaño de todo lo demás. Se reparte en bloques de
   128 MB entre 3 DataNodes con replicación 2 (**HDFS**) en lugar de indexarlo en una base de datos.""")
 c3.markdown("""**Por procesamiento**
 
@@ -102,8 +102,8 @@ for exp, titulo in EXPERIMENTOS.items():
             st.caption(f"**{r.tecnologia}: no aplica.** {r.resultado}")
 
 st.caption("Mediana de 3 ejecuciones tras un calentamiento (las lecturas de CSV, una sola ejecución). Docker "
-           "Desktop con 8 GB; Spark con 3 executors de 512 MB. El histórico medido son 4 meses (52 M registros); "
-           "con los 24 meses, E3 crece de forma lineal en Hive y Spark.")
+           "Desktop con 8 GB; Spark con 3 executors de 512 MB. Histórico completo: 24 meses, 314 M registros, "
+           "17,4 GB de CSV.")
 
 # ---------------------------------------------------------------- almacenamiento
 st.subheader("Almacenamiento")
@@ -122,28 +122,28 @@ except cx.ErrorFuente as e:
 # ---------------------------------------------------------------- conclusiones
 st.subheader("Conclusiones")
 st.markdown("""
-Con los datos medidos (4 meses de histórico de tráfico, 52 M registros; Docker con 8 GB):
+Medido sobre el histórico completo (24 meses, 314 M registros) con Docker limitado a 8 GB:
 
-1. **Los índices dominan las consultas puntuales.** En E1, PostgreSQL (0,5 ms) y MongoDB (0,7 ms) son entre
-   1 500 y 7 500 veces más rápidos que Hive (1,1 s) y Spark (3,8 s). Estos dos no tienen índices: aun con poda
-   de particiones abren archivos, y Spark además paga la planificación y el envío de tareas a YARN. En una
-   consulta tan pequeña ese costo fijo domina, por eso Spark es incluso más lento que Hive.
-2. **Preagregar es la optimización más efectiva.** En E2, PostgreSQL responde en 76 ms a partir de 572 mil
-   resúmenes diarios. MongoDB recorre los 2,1 M documentos y tarda 6 s, 80 veces más, con el mismo resultado
-   (NO2 = 22,821). Esos resúmenes los produce Spark: la capa analítica alimenta a la transaccional.
-3. **Con volumen, el formato y la distribución pesan más que el lenguaje.** En E3, la misma pregunta tarda
-   174 s en Hive sobre CSV, 18 s en Spark sobre el mismo CSV y 0,8 s en Spark sobre el Parquet
-   preagregado por hora, con el mismo resultado (351,64 veh/h en enero de 2024).
-   - De Hive a Spark sobre el CSV (×9,5) cambian dos cosas: Spark reparte la lectura entre 3 executors de
-     YARN y procesa en memoria, mientras que Hive ejecuta Tez en una sola JVM local.
-   - Del CSV al Parquet (×22) actúan el almacenamiento columnar comprimido y la preagregación: el Parquet
-     ocupa 30 veces menos en HDFS (205 MB frente a 6,3 GB, contando réplicas).
+1. **Los índices dominan las consultas puntuales.** En E1, PostgreSQL (0,9 ms) y MongoDB (1,9 ms) responden
+   entre 300 y 1 000 veces antes que Spark (0,6 s) y Hive (0,9 s), que no tienen índices: aun con poda de
+   particiones abren archivos, y Spark paga además la planificación de tareas en YARN, un costo fijo que
+   varía con la carga de la máquina.
+2. **Preagregar es la optimización más efectiva.** En E2, PostgreSQL responde en 92 ms a partir de 572 mil
+   resúmenes diarios. MongoDB recorre los 2,1 M documentos y tarda 8,2 s (89 veces más) con el mismo
+   resultado (NO2 = 22,821). Esos resúmenes los produce Spark.
+3. **Con volumen, la distribución y el formato importan más que el lenguaje.** En E3, la misma pregunta
+   tarda 24,7 min en Hive sobre CSV, 85 s en Spark sobre el mismo CSV y 2,3 s en Spark sobre el Parquet
+   preagregado, con el mismo resultado (351,64 veh/h en enero de 2024).
+   - Spark gana a Hive ×17: reparte la lectura entre 3 executors y procesa en memoria, mientras Hive corre
+     Tez en una sola JVM. La ventaja crecía con el volumen (×9,5 con 4 meses).
+   - Del CSV al Parquet (×38) actúan el formato columnar comprimido y la preagregación: el Parquet ocupa
+     30 veces menos en HDFS (1,27 GB frente a 37,4 GB con réplicas).
 4. **Volumen: cada dato en su sitio.** Las lecturas IoT ocupan 268 MB en MongoDB (documentos e índices) y
-   61 MB como Parquet en HDFS (30 MB por copia, con 2 réplicas). MongoDB las sirve en milisegundos al dashboard; el Parquet sirve para los
-   recorridos completos. PostgreSQL y MongoDB no guardan el histórico de 15 minutos: sus índices
-   multiplicarían el espacio para un dato que solo se lee en lote.
+   61 MB como Parquet en HDFS (30 MB por copia, con 2 réplicas). MongoDB las sirve en milisegundos al
+   dashboard; el Parquet sirve para los recorridos completos. El histórico de 15 minutos no va a PostgreSQL
+   ni a MongoDB: sus índices multiplicarían el espacio para un dato que solo se lee en lote.
 5. **La arquitectura combinada usa cada tecnología en su punto fuerte.** PostgreSQL aporta integridad y
-   consultas relacionales. MongoDB, un esquema flexible y respuestas inmediatas para el IoT. HDFS, almacenamiento
-   barato, replicado y escalable. Spark, procesamiento distribuido que une las tres y deja resultados pequeños
-   listos para consultar.
+   consultas relacionales. MongoDB, un esquema flexible y respuestas inmediatas para el IoT. HDFS,
+   almacenamiento barato, replicado y escalable. Spark, procesamiento distribuido que une las tres y deja
+   resultados pequeños listos para consultar.
 """)
