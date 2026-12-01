@@ -1,0 +1,375 @@
+
+==================== Fecha ====================
+2026-12-01 23:28:31 UTC
+
+==================== Configuración: replicación y tamaño de bloque ====================
+dfs.replication = 2
+dfs.blocksize   = 134217728 bytes
+
+==================== hdfs dfsadmin -report (DataNodes y capacidad) ====================
+Configured Capacity: 3243303530496 (2.95 TB)
+Present Capacity: 2928204800000 (2.66 TB)
+DFS Remaining: 2888431484928 (2.63 TB)
+DFS Used: 39773315072 (37.04 GB)
+DFS Used%: 1.36%
+Replicated Blocks:
+	Under replicated blocks: 0
+	Blocks with corrupt replicas: 0
+	Missing blocks: 0
+	Missing blocks (with replication factor 1): 0
+	Low redundancy blocks with highest priority to recover: 0
+	Pending deletion blocks: 0
+Erasure Coded Block Groups: 
+	Low redundancy block groups: 0
+	Block groups with corrupt internal blocks: 0
+	Missing block groups: 0
+	Low redundancy blocks with highest priority to recover: 0
+	Pending deletion blocks: 0
+
+-------------------------------------------------
+Live datanodes (3):
+
+Name: 172.19.0.5:9866 (smartcity-datanode2.smartcity_default)
+Hostname: datanode2
+Decommission Status : Normal
+Configured Capacity: 1081101176832 (1006.85 GB)
+DFS Used: 14127288320 (13.16 GB)
+Non DFS Used: 49171054592 (45.79 GB)
+DFS Remaining: 962810478592 (896.69 GB)
+DFS Used%: 1.31%
+DFS Remaining%: 89.06%
+Configured Cache Capacity: 0 (0 B)
+Cache Used: 0 (0 B)
+Cache Remaining: 0 (0 B)
+Cache Used%: 100.00%
+Cache Remaining%: 0.00%
+Xceivers: 0
+Last contact: Tue Dec 01 23:28:33 UTC 2026
+Last Block Report: Tue Dec 01 23:27:57 UTC 2026
+Num of Blocks: 496
+
+
+Name: 172.19.0.6:9866 (smartcity-datanode1.smartcity_default)
+Hostname: datanode1
+Decommission Status : Normal
+Configured Capacity: 1081101176832 (1006.85 GB)
+DFS Used: 11277246464 (10.50 GB)
+Non DFS Used: 52021055488 (48.45 GB)
+DFS Remaining: 962810519552 (896.69 GB)
+DFS Used%: 1.04%
+DFS Remaining%: 89.06%
+Configured Cache Capacity: 0 (0 B)
+Cache Used: 0 (0 B)
+Cache Remaining: 0 (0 B)
+Cache Used%: 100.00%
+Cache Remaining%: 0.00%
+Xceivers: 0
+Last contact: Tue Dec 01 23:28:31 UTC 2026
+Last Block Report: Tue Dec 01 23:27:58 UTC 2026
+Num of Blocks: 450
+
+
+Name: 172.19.0.7:9866 (smartcity-datanode3.smartcity_default)
+Hostname: datanode3
+Decommission Status : Normal
+Configured Capacity: 1081101176832 (1006.85 GB)
+DFS Used: 14368780288 (13.38 GB)
+Non DFS Used: 48929554432 (45.57 GB)
+DFS Remaining: 962810486784 (896.69 GB)
+DFS Used%: 1.33%
+DFS Remaining%: 89.06%
+Configured Cache Capacity: 0 (0 B)
+Cache Used: 0 (0 B)
+Cache Remaining: 0 (0 B)
+Cache Used%: 100.00%
+Cache Remaining%: 0.00%
+Xceivers: 0
+Last contact: Tue Dec 01 23:28:31 UTC 2026
+Last Block Report: Tue Dec 01 23:27:58 UTC 2026
+Num of Blocks: 508
+
+
+
+==================== yarn node -list (NodeManagers) ====================
+2026-12-01 23:28:35 INFO  DefaultNoHARMFailoverProxyProvider:64 - Connecting to ResourceManager at resourcemanager/172.19.0.4:8032
+Total Nodes:3
+         Node-Id	     Node-State	Node-Http-Address	Number-of-Running-Containers
+nodemanager2:43105	        RUNNING	nodemanager2:8042	                           0
+nodemanager3:41141	        RUNNING	nodemanager3:8042	                           0
+nodemanager1:35263	        RUNNING	nodemanager1:8042	                           0
+
+==================== Estructura del Data Lake (directorios) ====================
+/smartcity/analytics
+/smartcity/analytics/anomalias
+/smartcity/analytics/anomalias_resumen
+/smartcity/analytics/categorias
+/smartcity/analytics/comparacion_anual
+/smartcity/analytics/correlaciones
+/smartcity/analytics/eventos_sensor
+/smartcity/analytics/eventos_zona
+/smartcity/analytics/evolucion_mensual
+/smartcity/analytics/ranking_zonas
+/smartcity/analytics/sensores_actividad
+/smartcity/analytics/serie_diaria
+/smartcity/analytics/tendencias
+/smartcity/analytics/volumen_anual
+/smartcity/landing
+/smartcity/landing/_manifiestos
+/smartcity/landing/trafico_csv
+/smartcity/landing/trafico_csv/anio=2024
+/smartcity/landing/trafico_csv/anio=2024/mes=01
+/smartcity/landing/trafico_csv/anio=2024/mes=02
+/smartcity/landing/trafico_csv/anio=2024/mes=03
+/smartcity/landing/trafico_csv/anio=2024/mes=04
+/smartcity/landing/trafico_csv/anio=2024/mes=05
+/smartcity/landing/trafico_csv/anio=2024/mes=06
+/smartcity/landing/trafico_csv/anio=2024/mes=07
+/smartcity/landing/trafico_csv/anio=2024/mes=08
+/smartcity/landing/trafico_csv/anio=2024/mes=09
+/smartcity/landing/trafico_csv/anio=2024/mes=10
+/smartcity/landing/trafico_csv/anio=2024/mes=11
+/smartcity/landing/trafico_csv/anio=2024/mes=12
+/smartcity/landing/trafico_csv/anio=2025
+/smartcity/landing/trafico_csv/anio=2025/mes=01
+/smartcity/landing/trafico_csv/anio=2025/mes=02
+/smartcity/landing/trafico_csv/anio=2025/mes=03
+/smartcity/landing/trafico_csv/anio=2025/mes=04
+/smartcity/landing/trafico_csv/anio=2025/mes=05
+/smartcity/landing/trafico_csv/anio=2025/mes=06
+/smartcity/landing/trafico_csv/anio=2025/mes=07
+/smartcity/landing/trafico_csv/anio=2025/mes=08
+/smartcity/landing/trafico_csv/anio=2025/mes=09
+/smartcity/landing/trafico_csv/anio=2025/mes=10
+/smartcity/landing/trafico_csv/anio=2025/mes=11
+/smartcity/landing/trafico_csv/anio=2025/mes=12
+/smartcity/processed
+/smartcity/processed/alertas
+/smartcity/processed/eventos
+/smartcity/processed/incidentes
+/smartcity/processed/lecturas
+/smartcity/processed/lecturas/tipo=calidad_aire
+/smartcity/processed/lecturas/tipo=calidad_aire/anio=2024
+/smartcity/processed/lecturas/tipo=calidad_aire/anio=2025
+/smartcity/processed/lecturas/tipo=clima
+/smartcity/processed/lecturas/tipo=clima/anio=2024
+/smartcity/processed/lecturas/tipo=clima/anio=2025
+/smartcity/processed/lecturas/tipo=energia
+/smartcity/processed/lecturas/tipo=energia/anio=2024
+/smartcity/processed/lecturas/tipo=energia/anio=2025
+/smartcity/processed/lecturas/tipo=estacionamiento
+/smartcity/processed/lecturas/tipo=estacionamiento/anio=2024
+/smartcity/processed/lecturas/tipo=estacionamiento/anio=2025
+/smartcity/processed/lecturas/tipo=ruido
+/smartcity/processed/lecturas/tipo=ruido/anio=2024
+/smartcity/processed/lecturas/tipo=ruido/anio=2025
+/smartcity/processed/lecturas/tipo=trafico
+/smartcity/processed/lecturas/tipo=trafico/anio=2024
+/smartcity/processed/lecturas/tipo=trafico/anio=2025
+/smartcity/processed/puntos_trafico
+/smartcity/processed/trafico_punto_hora
+/smartcity/processed/trafico_punto_hora/.spark-staging-3a2b10db-3008-4e30-9bfa-56b91d2d8f8f
+/smartcity/processed/trafico_punto_hora/.spark-staging-3a2b10db-3008-4e30-9bfa-56b91d2d8f8f/_temporary
+/smartcity/processed/trafico_punto_hora/.spark-staging-3a2b10db-3008-4e30-9bfa-56b91d2d8f8f/_temporary/0
+/smartcity/processed/trafico_punto_hora/.spark-staging-3a2b10db-3008-4e30-9bfa-56b91d2d8f8f/_temporary/0/_temporary
+/smartcity/processed/trafico_punto_hora/.spark-staging-3a2b10db-3008-4e30-9bfa-56b91d2d8f8f/_temporary/0/_temporary/attempt_20261201213856120127136823984956_0013_m_000000_173
+/smartcity/processed/trafico_punto_hora/.spark-staging-3a2b10db-3008-4e30-9bfa-56b91d2d8f8f/_temporary/0/_temporary/attempt_20261201213856120127136823984956_0013_m_000000_173/anio=2024
+/smartcity/processed/trafico_punto_hora/.spark-staging-3a2b10db-3008-4e30-9bfa-56b91d2d8f8f/_temporary/0/_temporary/attempt_20261201213856120127136823984956_0013_m_000000_173/anio=2024/mes=8
+/smartcity/processed/trafico_punto_hora/.spark-staging-3a2b10db-3008-4e30-9bfa-56b91d2d8f8f/_temporary/0/_temporary/attempt_20261201213856120127136823984956_0013_m_000001_174
+/smartcity/processed/trafico_punto_hora/.spark-staging-3a2b10db-3008-4e30-9bfa-56b91d2d8f8f/_temporary/0/_temporary/attempt_20261201213856120127136823984956_0013_m_000001_174/anio=2024
+/smartcity/processed/trafico_punto_hora/.spark-staging-3a2b10db-3008-4e30-9bfa-56b91d2d8f8f/_temporary/0/_temporary/attempt_20261201213856120127136823984956_0013_m_000001_174/anio=2024/mes=1
+/smartcity/processed/trafico_punto_hora/.spark-staging-3a2b10db-3008-4e30-9bfa-56b91d2d8f8f/_temporary/0/_temporary/attempt_20261201213856120127136823984956_0013_m_000003_176
+/smartcity/processed/trafico_punto_hora/.spark-staging-3a2b10db-3008-4e30-9bfa-56b91d2d8f8f/_temporary/0/_temporary/attempt_20261201213856120127136823984956_0013_m_000003_176/anio=2024
+/smartcity/processed/trafico_punto_hora/.spark-staging-3a2b10db-3008-4e30-9bfa-56b91d2d8f8f/_temporary/0/_temporary/attempt_20261201213856120127136823984956_0013_m_000003_176/anio=2024/mes=6
+/smartcity/processed/trafico_punto_hora/.spark-staging-3a2b10db-3008-4e30-9bfa-56b91d2d8f8f/_temporary/0/_temporary/attempt_20261201213856120127136823984956_0013_m_000004_177
+/smartcity/processed/trafico_punto_hora/.spark-staging-3a2b10db-3008-4e30-9bfa-56b91d2d8f8f/_temporary/0/_temporary/attempt_20261201213856120127136823984956_0013_m_000004_177/anio=2024
+/smartcity/processed/trafico_punto_hora/.spark-staging-3a2b10db-3008-4e30-9bfa-56b91d2d8f8f/_temporary/0/_temporary/attempt_20261201213856120127136823984956_0013_m_000004_177/anio=2024/mes=10
+/smartcity/processed/trafico_punto_hora/.spark-staging-3a2b10db-3008-4e30-9bfa-56b91d2d8f8f/_temporary/0/_temporary/attempt_20261201213856120127136823984956_0013_m_000005_178
+/smartcity/processed/trafico_punto_hora/.spark-staging-3a2b10db-3008-4e30-9bfa-56b91d2d8f8f/_temporary/0/_temporary/attempt_20261201213856120127136823984956_0013_m_000005_178/anio=2024
+/smartcity/processed/trafico_punto_hora/.spark-staging-3a2b10db-3008-4e30-9bfa-56b91d2d8f8f/_temporary/0/_temporary/attempt_20261201213856120127136823984956_0013_m_000005_178/anio=2024/mes=3
+/smartcity/processed/trafico_punto_hora/.spark-staging-3a2b10db-3008-4e30-9bfa-56b91d2d8f8f/_temporary/0/task_20261201213856120127136823984956_0013_m_000002
+/smartcity/processed/trafico_punto_hora/.spark-staging-3a2b10db-3008-4e30-9bfa-56b91d2d8f8f/_temporary/0/task_20261201213856120127136823984956_0013_m_000002/anio=2025
+/smartcity/processed/trafico_punto_hora/.spark-staging-3a2b10db-3008-4e30-9bfa-56b91d2d8f8f/_temporary/0/task_20261201213856120127136823984956_0013_m_000002/anio=2025/mes=4
+/smartcity/processed/trafico_punto_hora/.spark-staging-df813f0f-1d38-4086-8a4e-9f993257b589
+/smartcity/processed/trafico_punto_hora/.spark-staging-df813f0f-1d38-4086-8a4e-9f993257b589/_temporary
+/smartcity/processed/trafico_punto_hora/.spark-staging-df813f0f-1d38-4086-8a4e-9f993257b589/_temporary/0
+/smartcity/processed/trafico_punto_hora/anio=2024
+/smartcity/processed/trafico_punto_hora/anio=2024/mes=1
+/smartcity/processed/trafico_punto_hora/anio=2024/mes=10
+/smartcity/processed/trafico_punto_hora/anio=2024/mes=11
+/smartcity/processed/trafico_punto_hora/anio=2024/mes=12
+/smartcity/processed/trafico_punto_hora/anio=2024/mes=2
+/smartcity/processed/trafico_punto_hora/anio=2024/mes=3
+/smartcity/processed/trafico_punto_hora/anio=2024/mes=4
+/smartcity/processed/trafico_punto_hora/anio=2024/mes=5
+/smartcity/processed/trafico_punto_hora/anio=2024/mes=6
+/smartcity/processed/trafico_punto_hora/anio=2024/mes=7
+/smartcity/processed/trafico_punto_hora/anio=2024/mes=8
+/smartcity/processed/trafico_punto_hora/anio=2024/mes=9
+/smartcity/processed/trafico_punto_hora/anio=2025
+/smartcity/processed/trafico_punto_hora/anio=2025/mes=1
+/smartcity/processed/trafico_punto_hora/anio=2025/mes=10
+/smartcity/processed/trafico_punto_hora/anio=2025/mes=11
+/smartcity/processed/trafico_punto_hora/anio=2025/mes=12
+/smartcity/processed/trafico_punto_hora/anio=2025/mes=2
+/smartcity/processed/trafico_punto_hora/anio=2025/mes=3
+/smartcity/processed/trafico_punto_hora/anio=2025/mes=4
+/smartcity/processed/trafico_punto_hora/anio=2025/mes=5
+/smartcity/processed/trafico_punto_hora/anio=2025/mes=6
+/smartcity/processed/trafico_punto_hora/anio=2025/mes=7
+/smartcity/processed/trafico_punto_hora/anio=2025/mes=8
+/smartcity/processed/trafico_punto_hora/anio=2025/mes=9
+/smartcity/raw
+/smartcity/raw/aire
+/smartcity/raw/incidentes
+/smartcity/raw/manifiestos
+/smartcity/raw/meteo
+/smartcity/raw/parking
+/smartcity/raw/ruido
+/smartcity/raw/trafico_zip
+/smartcity/raw/transporte
+
+==================== hdfs dfs -du -h (tamaño lógico y con réplicas) ====================
+1.6 M    3.2 M    /smartcity/analytics
+17.4 G   34.9 G   /smartcity/landing
+633.8 M  1.2 G    /smartcity/processed
+689.8 K  1.3 M    /smartcity/raw
+0        0        /smartcity/raw/aire
+0        0        /smartcity/raw/incidentes
+0        0        /smartcity/raw/manifiestos
+0        0        /smartcity/raw/meteo
+0        0        /smartcity/raw/parking
+0        0        /smartcity/raw/ruido
+689.8 K  1.3 M    /smartcity/raw/trafico_zip
+0        0        /smartcity/raw/transporte
+3.4 K    6.8 K    /smartcity/landing/_manifiestos
+17.4 G   34.9 G   /smartcity/landing/trafico_csv
+229.6 K  459.2 K  /smartcity/processed/alertas
+54.8 K   109.5 K  /smartcity/processed/eventos
+43.8 K   87.7 K   /smartcity/processed/incidentes
+28.9 M   57.7 M   /smartcity/processed/lecturas
+217.1 K  434.1 K  /smartcity/processed/puntos_trafico
+604.4 M  1.2 G    /smartcity/processed/trafico_punto_hora
+662.2 K  1.3 M    /smartcity/analytics/anomalias
+38.8 K   77.7 K   /smartcity/analytics/anomalias_resumen
+45.5 K   91.1 K   /smartcity/analytics/categorias
+78.4 K   156.8 K  /smartcity/analytics/comparacion_anual
+46.7 K   93.4 K   /smartcity/analytics/correlaciones
+72.4 K   144.8 K  /smartcity/analytics/eventos_sensor
+100.7 K  201.4 K  /smartcity/analytics/eventos_zona
+93.4 K   186.9 K  /smartcity/analytics/evolucion_mensual
+6.1 K    12.1 K   /smartcity/analytics/ranking_zonas
+117.6 K  235.2 K  /smartcity/analytics/sensores_actividad
+285.9 K  571.8 K  /smartcity/analytics/serie_diaria
+75.1 K   150.2 K  /smartcity/analytics/tendencias
+32.7 K   65.3 K   /smartcity/analytics/volumen_anual
+
+==================== hdfs dfs -count -h (directorios, archivos, bytes) ====================
+           9            1            689.8 K /smartcity/raw
+          29           25             17.4 G /smartcity/landing
+          76           52            633.8 M /smartcity/processed
+          14          285              1.6 M /smartcity/analytics
+
+==================== hdfs fsck: un archivo mensual, bloques y DataNodes donde vive cada réplica ====================
+FSCK started by hadoop (auth:SIMPLE) from /172.19.0.3 for path /smartcity/landing/trafico_csv/anio=2024/mes=01/trafico_2024_01.csv at Tue Dec 01 23:28:44 UTC 2026
+
+/smartcity/landing/trafico_csv/anio=2024/mes=01/trafico_2024_01.csv 794743020 bytes, replicated: replication=2, 6 block(s):  OK
+0. BP-1745724056-172.19.0.5-1796150813768:blk_1073741826_1002 len=134217728 Live_repl=2  [DatanodeInfoWithStorage[172.19.0.5:9866,DS-9dcc87c3-c166-40e1-a3c8-7129f60bfb6b,DISK], DatanodeInfoWithStorage[172.19.0.6:9866,DS-60bce6ea-df69-4eb5-b92b-21ec69c17ec2,DISK]]
+1. BP-1745724056-172.19.0.5-1796150813768:blk_1073741827_1003 len=134217728 Live_repl=2  [DatanodeInfoWithStorage[172.19.0.6:9866,DS-60bce6ea-df69-4eb5-b92b-21ec69c17ec2,DISK], DatanodeInfoWithStorage[172.19.0.7:9866,DS-10d0aefb-dbd9-4b55-be10-79acb8be1c16,DISK]]
+2. BP-1745724056-172.19.0.5-1796150813768:blk_1073741828_1004 len=134217728 Live_repl=2  [DatanodeInfoWithStorage[172.19.0.5:9866,DS-9dcc87c3-c166-40e1-a3c8-7129f60bfb6b,DISK], DatanodeInfoWithStorage[172.19.0.7:9866,DS-10d0aefb-dbd9-4b55-be10-79acb8be1c16,DISK]]
+3. BP-1745724056-172.19.0.5-1796150813768:blk_1073741829_1005 len=134217728 Live_repl=2  [DatanodeInfoWithStorage[172.19.0.6:9866,DS-60bce6ea-df69-4eb5-b92b-21ec69c17ec2,DISK], DatanodeInfoWithStorage[172.19.0.7:9866,DS-10d0aefb-dbd9-4b55-be10-79acb8be1c16,DISK]]
+4. BP-1745724056-172.19.0.5-1796150813768:blk_1073741830_1006 len=134217728 Live_repl=2  [DatanodeInfoWithStorage[172.19.0.5:9866,DS-9dcc87c3-c166-40e1-a3c8-7129f60bfb6b,DISK], DatanodeInfoWithStorage[172.19.0.6:9866,DS-60bce6ea-df69-4eb5-b92b-21ec69c17ec2,DISK]]
+5. BP-1745724056-172.19.0.5-1796150813768:blk_1073741831_1007 len=123654380 Live_repl=2  [DatanodeInfoWithStorage[172.19.0.6:9866,DS-60bce6ea-df69-4eb5-b92b-21ec69c17ec2,DISK], DatanodeInfoWithStorage[172.19.0.7:9866,DS-10d0aefb-dbd9-4b55-be10-79acb8be1c16,DISK]]
+
+
+Status: HEALTHY
+ Number of data-nodes:	3
+ Number of racks:		1
+ Total dirs:			0
+ Total symlinks:		0
+
+Replicated Blocks:
+ Total size:	794743020 B
+ Total files:	1
+ Total blocks (validated):	6 (avg. block size 132457170 B)
+ Minimally replicated blocks:	6 (100.0 %)
+ Over-replicated blocks:	0 (0.0 %)
+ Under-replicated blocks:	0 (0.0 %)
+ Mis-replicated blocks:		0 (0.0 %)
+ Default replication factor:	2
+ Average block replication:	2.0
+ Missing blocks:		0
+ Corrupt blocks:		0
+ Missing replicas:		0 (0.0 %)
+ Blocks queued for replication:	0
+
+Erasure Coded Block Groups:
+ Total size:	0 B
+ Total files:	0
+ Total block groups (validated):	0
+ Minimally erasure-coded block groups:	0
+ Over-erasure-coded block groups:	0
+ Under-erasure-coded block groups:	0
+ Unsatisfactory placement block groups:	0
+ Average block group size:	0.0
+ Missing block groups:		0
+ Corrupt block groups:		0
+ Missing internal blocks:	0
+ Blocks queued for replication:	0
+FSCK ended at Tue Dec 01 23:28:44 UTC 2026 in 12 milliseconds
+
+
+The filesystem under path '/smartcity/landing/trafico_csv/anio=2024/mes=01/trafico_2024_01.csv' is HEALTHY
+
+==================== hdfs fsck: resumen del histórico completo ====================
+Status: HEALTHY
+ Number of data-nodes:	3
+ Number of racks:		1
+ Total dirs:			27
+ Total symlinks:		0
+
+Replicated Blocks:
+ Total size:	18716322081 B
+ Total files:	24
+ Total blocks (validated):	146 (avg. block size 128193986 B)
+ Minimally replicated blocks:	146 (100.0 %)
+ Over-replicated blocks:	0 (0.0 %)
+ Under-replicated blocks:	0 (0.0 %)
+ Mis-replicated blocks:		0 (0.0 %)
+ Default replication factor:	2
+ Average block replication:	2.0
+ Missing blocks:		0
+ Corrupt blocks:		0
+ Missing replicas:		0 (0.0 %)
+ Blocks queued for replication:	0
+
+Erasure Coded Block Groups:
+ Total size:	0 B
+ Total files:	0
+ Total block groups (validated):	0
+ Minimally erasure-coded block groups:	0
+ Over-erasure-coded block groups:	0
+ Under-erasure-coded block groups:	0
+ Unsatisfactory placement block groups:	0
+ Average block group size:	0.0
+ Missing block groups:		0
+ Corrupt block groups:		0
+ Missing internal blocks:	0
+ Blocks queued for replication:	0
+FSCK ended at Tue Dec 01 23:28:46 UTC 2026 in 16 milliseconds
+
+
+The filesystem under path '/smartcity/landing/trafico_csv' is HEALTHY
+
+==================== Comandos HDFS obligatorios: mkdir, put, ls, cat, get, rm ====================
+1) hdfs dfs -mkdir
+2) hdfs dfs -put
+3) hdfs dfs -ls
+Found 1 items
+-rw-r--r--   2 hadoop supergroup         38 2026-12-01 23:28 /smartcity/demo_ce3101/smartcity_hdfs_demo.txt
+4) hdfs dfs -cat
+SmartCity Analytics
+HDFS demo CE-3101
+5) hdfs dfs -get
+-rw-r--r-- 1 hadoop users 38 Dec  1 23:28 /tmp/smartcity_hdfs_demo_recuperado.txt
+6) hdfs dfs -rm
+Deleted /smartcity/demo_ce3101/smartcity_hdfs_demo.txt

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DEMO=/smartcity/demo_ce3191
+DEMO=/smartcity/demo_ce3101
 TMP=/tmp/smartcity_hdfs_demo.txt
-printf 'SmartCity Analytics\nHDFS demo CE-3191\n' > "$TMP"
+printf 'SmartCity Analytics\nHDFS demo CE-3101\n' > "$TMP"
 
 # Comandos obligatorios del enunciado.
 echo '1) hdfs dfs -mkdir'

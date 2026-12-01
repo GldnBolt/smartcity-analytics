@@ -45,9 +45,10 @@ fi
 
 # Capa LANDING: CSV históricos de tráfico descomprimidos y particionados.
 if [ ! -d "$LANDING" ]; then
-  echo "ERROR: no existe $LANDING." >&2
-  echo "Ejecuta: python hadoop/scripts/preparar-trafico-hadoop.py" >&2
-  exit 2
+  # Sin CSV locales: el histórico se carga directo a HDFS con `hadoop.ps1 load-trafico`.
+  echo "[HDFS] No hay CSV locales en $LANDING; la capa LANDING se carga con: .\hadoop.ps1 load-trafico"
+  hdfs dfs -du -h /smartcity/raw /smartcity/landing
+  exit 0
 fi
 
 echo "[HDFS] Cargando histórico de tráfico descomprimido..."

@@ -1,5 +1,5 @@
-param(
-    [ValidateSet('up','prepare','load','hive-init','hive-query','demo','spark-build','spark','status','stop','reset')]
+﻿param(
+    [ValidateSet('up','prepare','load','load-trafico','hive-init','hive-query','demo','evidencias','spark-build','spark','status','stop','reset')]
     [string]$Action = 'status',
     [int]$LimitMonths = 0,
     # spark: trabajo a ejecutar (todo, etl_lecturas, etl_trafico, mediciones_diarias, analisis)
@@ -29,6 +29,14 @@ switch ($Action) {
     'load' {
         DC exec namenode /opt/smartcity/cargar-hdfs.sh
     }
+    'load-trafico' {
+        # Descomprime cada ZIP en memoria y lo envía directo a HDFS (sin CSV locales).
+        if ($LimitMonths -gt 0) {
+            python hadoop/scripts/preparar-trafico-hadoop.py --hdfs --limite-meses $LimitMonths
+        } else {
+            python hadoop/scripts/preparar-trafico-hadoop.py --hdfs
+        }
+    }
     'hive-init' {
         DC exec hiveserver2 beeline -u 'jdbc:hive2://localhost:10000/default' -f /opt/smartcity/hive/01_esquema_hive.sql
     }
@@ -37,6 +45,15 @@ switch ($Action) {
     }
     'demo' {
         DC exec namenode /opt/smartcity/demo-hdfs.sh
+    }
+    'evidencias' {
+        # Evidencia textual de HDFS/YARN y de Hive en docs/evidencias/ (Hive tarda varios minutos).
+        New-Item -ItemType Directory -Force docs/evidencias | Out-Null
+        docker cp hadoop/scripts/evidencias-hdfs.sh smartcity-namenode:/tmp/evidencias-hdfs.sh
+        DC exec -T namenode bash /tmp/evidencias-hdfs.sh | Out-File -Encoding utf8 docs/evidencias/hdfs.txt
+        DC up -d --wait hiveserver2
+        DC exec -T hiveserver2 beeline -u 'jdbc:hive2://localhost:10000/smartcity' --silent=true -f /opt/smartcity/hive/04_evidencias_hive.sql | Out-File -Encoding utf8 docs/evidencias/hive.txt
+        Write-Host 'Evidencias en docs/evidencias/ (hdfs.txt, hive.txt)'
     }
     'spark-build' {
         DC build namenode

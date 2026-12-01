@@ -74,27 +74,31 @@ Interfaces:
 - HiveServer2 UI: http://localhost:10002
 - DataNodes: http://localhost:9864, `9865`, `9866`
 
-## 2. Preparar el histórico
+## 2. Cargar el histórico de tráfico a HDFS
 
-Para una prueba rápida con 2 meses:
-
-```powershell
-.\hadoop.ps1 prepare -LimitMonths 2
-```
-
-Para la carga final de los 24 meses:
+Recomendado: descomprimir cada ZIP en memoria y enviarlo directo a HDFS (`hdfs dfs -put -` dentro
+del NameNode). No escribe los 17,4 GB de CSV en el disco local, lo que importa porque el proyecto vive
+en una carpeta sincronizada (OneDrive). Los meses ya cargados se saltan.
 
 ```powershell
-.\hadoop.ps1 prepare
+.\hadoop.ps1 load-trafico -LimitMonths 2   # prueba rápida
+.\hadoop.ps1 load-trafico                  # los 24 meses (~30 min)
 ```
 
-La salida local se genera en `data/hadoop/landing/trafico/anio=AAAA/mes=MM/` y no se versiona en Git.
+El manifiesto de procedencia (bytes y sha256 de cada mes) queda en
+`/smartcity/landing/_manifiestos/trafico_csv.csv`.
 
-## 3. Cargar a HDFS
+Alternativa original, en dos pasos: `prepare` extrae los CSV a `data/hadoop/landing/trafico/` (no
+versionado) y `load` los sube.
+
+## 3. Cargar la capa RAW
 
 ```powershell
 .\hadoop.ps1 load
 ```
+
+Copia los archivos originales (ZIP y CSV) a `/smartcity/raw`. Si no hay CSV locales en
+`data/hadoop/landing`, deja la capa LANDING como está.
 
 Se crea:
 
@@ -187,5 +191,8 @@ Capturar:
 3. `hdfs fsck ... -blocks -locations` mostrando replicación 2.
 4. estructura `/smartcity` con `hdfs dfs -ls -R`.
 5. consulta Hive sobre varios meses.
-6. UI de YARN durante una consulta Hive.
-7. tiempos de `03_benchmark_hive.sql` para la futura comparación entre motores.
+6. UI de YARN (`localhost:8088`) con los trabajos de Spark: Hive 4 ejecuta Tez en modo local y no aparece ahí.
+7. Tiempos de la comparación experimental entre motores: [`docs/comparacion_tecnologica.md`](../docs/comparacion_tecnologica.md).
+
+Los textos de evidencia (`dfsadmin`, `fsck`, estructura, comandos y consultas) se generan con
+`.\hadoop.ps1 evidencias` en [`docs/evidencias/`](../docs/evidencias/).
