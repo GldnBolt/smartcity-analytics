@@ -156,6 +156,13 @@ def descargar(a):
             bajar(a["url"], tmp, es_zip, a["tamano_declarado"])
         except Exception as e:
             print(f"  FALLÓ       {a['archivo']}: {e}")
+            if getattr(e, "code", None) == 403:
+                # Algunos recursos (p. ej. el ruido, alojado en www.madrid.es) rechazan descargas
+                # automatizadas: se bajan con el navegador y la próxima ejecución los reconoce.
+                print(f"              El servidor rechaza descargas automatizadas. Descárgalo con el navegador:\n"
+                      f"                {a['url']}\n"
+                      f"              guárdalo como {ruta.as_posix()} y vuelve a ejecutar la ingesta "
+                      f"(tema '{a['tema']}') para registrarlo en el manifiesto.")
             return None
         tmp.replace(ruta)
         estado = "descargado"
