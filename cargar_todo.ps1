@@ -1,4 +1,4 @@
-# Recrea PostgreSQL y MongoDB de SmartCity desde cero (Windows / PowerShell).
+﻿# Recrea PostgreSQL y MongoDB de SmartCity desde cero (Windows / PowerShell).
 #   .\cargar_todo.ps1
 # Requiere los datos crudos en data/raw/madrid (docker compose run --rm ingesta).
 # Orden: PostgreSQL primero (fuente de verdad de los maestros), MongoDB después (los lee de PostgreSQL).
