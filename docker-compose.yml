@@ -90,6 +90,31 @@ services:
       SEMILLA: "2026"   # solo afecta a lo simulado (energía y atención de alertas)
     command: ["python", "-m", "mongodb.importador.cargar_mongo"]
 
+  # Dashboard integrado (Streamlit): http://localhost:8501
+  #   docker compose up -d --build dashboard
+  # Consulta PostgreSQL y MongoDB; si el clúster Hadoop está encendido, también HDFS, YARN y Hive.
+  dashboard:
+    build: ./dashboard
+    image: smartcity-dashboard
+    container_name: smartcity-dashboard
+    profiles: ["dashboard"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    environment:
+      PG_DSN: postgresql://smartcity:smartcity@postgres:5432/smartcity
+      MONGO_URI: mongodb://mongo:27017
+      HDFS_HTTP: http://namenode:9870
+      YARN_HTTP: http://resourcemanager:8088
+      HIVE_HOST: hiveserver2
+    ports:
+      - "8501:8501"
+    volumes:
+      - .:/app:ro
+    working_dir: /app
+
 volumes:
   pg_data:
   mongo_data:

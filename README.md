@@ -50,6 +50,8 @@ Conexiones locales:
 | [`mongodb/`](mongodb/README.md) | Scripts de mongosh (esquema, índices, CRUD, consultas, experimentos), importador y consultas para el dashboard |
 | [`data/raw/`](data/raw/README.md) | Datos crudos (no versionados), fuentes y licencias |
 | [`docker/python/`](docker/python/) | Imagen de Python que comparten la ingesta, el extractor y el importador |
+| [`spark/`](spark/README.md) | Trabajos PySpark sobre YARN: ETL al Data Lake, `mediciones_diarias` y los 9 análisis |
+| [`dashboard/`](dashboard/README.md) | Dashboard integrado en Streamlit |
 
 ## Fuentes y licencias
 
@@ -85,4 +87,14 @@ correlaciones, ranking de zonas, tendencias, anomalías, categorías y comparaci
 ```powershell
 .\hadoop.ps1 spark-build   # una vez
 .\hadoop.ps1 spark         # pipeline completo
+```
+
+## Dashboard integrado
+
+[`dashboard/`](dashboard/README.md): interfaz en Streamlit que consulta PostgreSQL, MongoDB,
+Hadoop/Hive y los resultados de Spark, con KPIs de movilidad, ambiente, energía e IoT, mapas,
+filtros por período y distrito y tabla de detalle.
+
+```powershell
+docker compose --profile dashboard up -d --build dashboard    # http://localhost:8501
 ```

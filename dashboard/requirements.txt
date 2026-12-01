@@ -1,0 +1,10 @@
+streamlit==1.40.2
+plotly==5.24.1
+pandas==2.2.3
+psycopg[binary]==3.2.3
+pymongo==4.10.1
+requests==2.32.3
+# Cliente de HiveServer2 (Thrift + SASL en Python puro, sin compilar)
+PyHive[hive_pure_sasl]==0.7.0
+thrift==0.20.0
+tzdata==2025.2
