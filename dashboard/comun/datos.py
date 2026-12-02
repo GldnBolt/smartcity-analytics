@@ -5,11 +5,14 @@ driver (nunca concatenando texto): %(desde)s, %(hasta)s (exclusivo) y %(zonas)s 
 """
 from __future__ import annotations
 
+from datetime import datetime, timedelta
+
 import pandas as pd
 import streamlit as st
 
 from comun.conexiones import mongo, pg
-from comun.filtros import Filtros
+from comun.filtros import FECHA_MIN, Filtros
+from comun.periodos import periodos_a_comparar
 
 TTL = 600
 FILTRO_ZONA = "(%(zonas)s::text[] IS NULL OR d.nombre = ANY(%(zonas)s))"
@@ -148,6 +151,28 @@ def _df(filas) -> pd.DataFrame:
 @st.cache_data(ttl=TTL, show_spinner=False)
 def mg_kpis(f: Filtros) -> dict:
     return mongo().kpis(**f.mongo)
+
+
+@st.cache_data(ttl=TTL, show_spinner=False)
+def mg_distribucion_tipo(f: Filtros) -> pd.DataFrame:
+    return _df(mongo().distribucion_por_tipo(**f.mongo))
+
+
+@st.cache_data(ttl=TTL, show_spinner=False)
+def mg_variacion_energia(f: Filtros) -> tuple[float | None, str]:
+    """Variación (%) del consumo diario medio entre dos períodos (ver comun/periodos.py)."""
+    periodos = periodos_a_comparar(f.desde, f.hasta + timedelta(days=1), FECHA_MIN)
+    if periodos is None:
+        return None, "Elige un período de al menos dos días"
+    *rangos, descripcion = periodos
+
+    def diario(ini, fin):
+        kwh = mongo().consumo_total(desde=datetime.combine(ini, datetime.min.time()),
+                                    hasta=datetime.combine(fin, datetime.min.time()), zona=f.mongo["zona"])
+        return kwh / (fin - ini).days
+
+    anterior, actual = (diario(*r) for r in rangos)
+    return (100 * (actual / anterior - 1) if anterior else None), descripcion
 
 
 @st.cache_data(ttl=TTL, show_spinner=False)

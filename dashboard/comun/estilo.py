@@ -74,6 +74,21 @@ def kpi(col, etiqueta: str, valor, unidad: str = "", ayuda: str | None = None, d
     col.metric(etiqueta, f"{texto} {unidad}".strip(), help=ayuda)
 
 
+def dona(df, nombres: str, valores: str, titulo: str, colores: dict) -> go.Figure:
+    """Distribución proporcional, con el total en el centro."""
+    import plotly.express as px
+    fig = px.pie(df, names=nombres, values=valores, color=nombres, color_discrete_map=colores,
+                 hole=0.55, title=titulo)
+    fig.update_traces(textinfo="percent", textposition="inside", marker=dict(line=dict(color="white", width=2)),
+                      hovertemplate="%{label}<br>%{value:,} (%{percent})<extra></extra>")
+    total = f"{int(df[valores].sum()):,}".replace(",", " ")
+    # La leyenda va debajo: con seis categorías ocupa dos filas y arriba se montaba sobre el título.
+    fig.update_layout(annotations=[dict(text=total, showarrow=False, font=dict(size=18))],
+                      uniformtext=dict(minsize=11, mode="hide"),
+                      legend=dict(y=-0.04, yanchor="top"), margin=dict(t=48, b=64))
+    return fig
+
+
 def aviso_fuente(error: Exception) -> None:
     st.warning(str(error), icon="⚠️")
 

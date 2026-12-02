@@ -271,6 +271,14 @@ class ConsultasMongo:
             {"$sort": {"hora": 1}},
         ]))
 
+    def consumo_total(self, **f):
+        """Consumo eléctrico total en kWh (para la variación entre períodos; dato sintético)."""
+        r = list(self.db.lecturas.aggregate([
+            {"$match": self._filtro(tipo="energia", **f)},
+            {"$group": {"_id": None, "kwh": {"$sum": "$mediciones.consumo_kwh"}}},
+        ]))
+        return r[0]["kwh"] if r else 0
+
     def kpis(self, **f):
         """KPIs del dashboard que salen de MongoDB (ambiente, movilidad, energía, IoT) en una pasada.
         Nota: la red de Madrid no mide CO2; se reporta CO (monóxido de carbono) y NO2."""
@@ -289,6 +297,10 @@ class ConsultasMongo:
                 "tiempo_km": {"$avg": "$mediciones.tiempo_km_min"},
                 "consumo_total": {"$sum": {"$ifNull": ["$mediciones.consumo_kwh", 0]}},
                 "consumo_pico": {"$max": "$mediciones.consumo_kwh"},
+                # Cada lectura de tráfico es una hora: la suma de veh/h cuenta pasos de vehículos.
+                "vehiculos": {"$sum": "$mediciones.intensidad"},
+                "zonas_energia": {"$addToSet": {"$cond": [{"$gt": ["$mediciones.consumo_kwh", None]},
+                                                          "$ubicacion.zona", "$$REMOVE"]}},
             }}], allowDiskUse=True))
         g = r[0] if r else {}
         filtro_al = self._filtro(campo_tipo="tipo_sensor", **f)
@@ -304,6 +316,7 @@ class ConsultasMongo:
             "iot_sensores_reportando": len(g.get("sensores", [])),
             "iot_alertas": alertas,
             "iot_mediciones_por_hora": rnd(g.get("mediciones", 0) / horas, 1) if horas else None,
+            "iot_mediciones_por_minuto": rnd(g.get("mediciones", 0) / (horas * 60), 2) if horas else None,
             "iot_mediciones_por_dia": rnd(g.get("mediciones", 0) / horas * 24, 0) if horas else None,
             "iot_lecturas_por_segundo": rnd(g.get("mediciones", 0) / (horas * 3600), 3) if horas else None,
             "amb_temperatura_prom": rnd(g.get("temperatura"), 1),
@@ -312,6 +325,7 @@ class ConsultasMongo:
             "amb_co_prom_mg_m3": rnd(g.get("co")),
             "amb_humedad_prom": rnd(g.get("humedad"), 1),
             "amb_alertas": alertas_amb,
+            "mov_vehiculos": rnd(g.get("vehiculos"), 0) if g.get("intensidad") is not None else None,
             "mov_intensidad_prom_veh_h": rnd(g.get("intensidad"), 0),
             "mov_velocidad_prom_c30": rnd(g.get("velocidad"), 1),
             "mov_congestion_prom": rnd(g.get("congestion"), 3),
@@ -319,6 +333,8 @@ class ConsultasMongo:
             "mov_accidentes_c30": self.db.incidentes.count_documents(inc),
             "ene_consumo_total_kwh": rnd(g.get("consumo_total"), 0),
             "ene_pico_kwh": rnd(g.get("consumo_pico"), 1),
+            "ene_consumo_prom_zona_kwh": rnd(g["consumo_total"] / len(g["zonas_energia"]), 0)
+            if g.get("zonas_energia") else None,
         }
 
 
