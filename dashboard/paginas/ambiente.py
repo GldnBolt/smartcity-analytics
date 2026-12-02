@@ -4,8 +4,9 @@ import streamlit as st
 
 from comun import conexiones as cx
 from comun import datos
-from comun.estilo import CATEGORICA, ESTADO, SECUENCIAL, aviso_fuente, barras, encabezado, kpi, mostrar, serie_con_media
-from comun.filtros import actuales
+from comun.estilo import (CATEGORICA, ESTADO, SECUENCIAL, TEXTO_2, aviso_excluido, aviso_fuente, barras,
+                          encabezado, kpi, mostrar, serie_con_media)
+from comun.filtros import TIPOS_AMBIENTE, actuales
 
 VARIABLES = {
     "NO2 (dióxido de nitrógeno)": ("calidad_aire", "no2"),
@@ -19,7 +20,7 @@ VARIABLES = {
 }
 
 f = actuales()
-encabezado("🌿 Ambiente", f"Calidad del aire, clima y ruido · {f.descripcion}")
+encabezado("Ambiente", f"Calidad del aire, clima y ruido · {f.descripcion}")
 
 try:
     k = datos.mg_kpis(f)
@@ -31,7 +32,11 @@ try:
 except Exception as e:  # noqa: BLE001
     aviso_fuente(e)
 
-etiqueta = st.selectbox("Variable", list(VARIABLES), index=0)
+if not f.seleccion(TIPOS_AMBIENTE):
+    aviso_excluido("calidad del aire, clima ni ruido")
+    st.stop()
+
+etiqueta = st.selectbox("Variable", [v for v, (t, _) in VARIABLES.items() if f.incluye(t)], index=0)
 tipo, variable = VARIABLES[etiqueta]
 
 try:
@@ -46,7 +51,7 @@ try:
             if meta.get(nivel) is not None and meta[nivel] == meta[nivel]:
                 fig.add_hline(y=meta[nivel], line_dash="dot", line_color=color, line_width=1.5,
                               annotation_text=f"Umbral {nivel} ({meta[nivel]:g} {unidad})",
-                              annotation_position="top left", annotation_font_color="#666666")
+                              annotation_position="top left", annotation_font_color=TEXTO_2)
         mostrar(fig, "PostgreSQL · mediciones_diarias (Spark) y umbrales diarios"
                 + (f" · {meta['referencia']}" if meta.get("referencia") else ""))
 except cx.ErrorFuente as e:
@@ -78,7 +83,7 @@ with col2:
 
 st.subheader("Alertas por distrito")
 try:
-    a = datos.mg_alertas_zona(f, ("calidad_aire", "clima", "ruido"))
+    a = datos.mg_alertas_zona(f, TIPOS_AMBIENTE)
     if a.empty:
         st.info("Sin alertas ambientales en el período.")
     else:

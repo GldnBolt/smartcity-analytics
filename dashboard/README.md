@@ -23,9 +23,18 @@ encendido (`.\hadoop.ps1 up`); si está apagado, esa página lo indica y el rest
 | Análisis Spark | Los 9 análisis de la rúbrica y los tiempos de ejecución | Spark (vía PostgreSQL `analitica`) |
 | Hadoop y Hive | Estado de HDFS (DataNodes, bloques, capas), aplicaciones de YARN y las 5 preguntas de Hive | WebHDFS, YARN REST, HiveServer2 |
 
-**Filtros** (barra lateral, comunes a todas las páginas): período y distritos. Se aplican como
-parámetros de las consultas en PostgreSQL (`%(desde)s`, `ANY(%(zonas)s)`) y MongoDB (`$match` sobre
-`ts` y `ubicacion.zona`). **Actualizar datos** vacía la caché (10 minutos) y vuelve a consultar.
+**Filtros** (barra lateral, comunes a todas las páginas): período, distritos, tipo de sensor y tipo
+de evento. Se aplican como parámetros de las consultas en PostgreSQL (`%(desde)s`, `ANY(%(zonas)s)`,
+`ANY(%(tipos)s)`) y MongoDB (`$match` sobre `ts`, `ubicacion.zona`, `tipo`/`tipo_sensor` y
+`tipo_evento`). **Actualizar datos** vacía la caché (10 minutos) y vuelve a consultar.
+
+- El tipo de sensor afecta a sensores, lecturas, alertas y a los gráficos de cada dominio; no a la
+  demanda de la EMT ni a los incidentes, que no son sensores.
+- El tipo de evento afecta a los eventos de MongoDB y a su distribución geográfica calculada por Spark.
+- Las consultas de PostgreSQL y de Hive de la página de consultas obligatorias usan sus propias
+  condiciones (Hive solo toma el período en la pregunta de comportamiento).
+
+El tema (colores y tipografía) está en [`../.streamlit/config.toml`](../.streamlit/config.toml).
 
 ## Estructura
 
@@ -37,7 +46,7 @@ parámetros de las consultas en PostgreSQL (`%(desde)s`, `ANY(%(zonas)s)`) y Mon
 | [`comun/filtros.py`](comun/filtros.py) | Filtros globales |
 | [`comun/catalogo.py`](comun/catalogo.py) | Catálogo de consultas obligatorias (lee `postgres/sql/03_consultas.sql`) |
 | [`comun/periodos.py`](comun/periodos.py) | Períodos que compara la variación de consumo |
-| [`comun/estilo.py`](comun/estilo.py) | Paleta validada para daltonismo, plantilla de Plotly, KPIs |
+| [`comun/estilo.py`](comun/estilo.py) | Paleta validada para daltonismo, estilos, plantilla de Plotly, KPIs |
 | [`paginas/`](paginas/) | Una página por tema |
 
 ## Notas

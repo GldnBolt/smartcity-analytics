@@ -4,7 +4,8 @@ import streamlit as st
 
 from comun import conexiones as cx
 from comun import datos
-from comun.estilo import COLOR_CATEGORIA, COLOR_TIPO, aviso_fuente, dona, encabezado, kpi, mostrar
+from comun.estilo import (COLOR_CATEGORIA, COLOR_TIPO, aviso_fuente, dona, encabezado, estado_tecnologia, kpi,
+                          mostrar)
 from comun.filtros import actuales
 
 f = actuales()
@@ -16,30 +17,31 @@ st.subheader("Tecnologías conectadas")
 c1, c2, c3, c4 = st.columns(4)
 try:
     n = datos.pg_conteos()
-    c1.success(f"**PostgreSQL**  \n{n['tablas']} tablas · {n['sensores']} sensores · "
-               f"{n['mediciones_diarias']:,} resúmenes diarios".replace(",", " "), icon="✅")
+    estado_tecnologia(c1, "PostgreSQL", f"{n['tablas']} tablas · {n['sensores']} sensores · "
+                      f"{n['mediciones_diarias']:,} resúmenes diarios".replace(",", " "), "ok", "Conectado")
 except cx.ErrorFuente as e:
-    c1.error(f"**PostgreSQL**  \n{e}", icon="⛔")
+    estado_tecnologia(c1, "PostgreSQL", str(e), "critico", "Sin conexión")
 try:
     n = datos.mg_conteos()
-    c2.success(f"**MongoDB**  \n{n['lecturas']:,} lecturas · {n['alertas']:,} alertas · "
-               f"{n['eventos']:,} eventos".replace(",", " "), icon="✅")
+    estado_tecnologia(c2, "MongoDB", f"{n['lecturas']:,} lecturas · {n['alertas']:,} alertas · "
+                      f"{n['eventos']:,} eventos".replace(",", " "), "ok", "Conectado")
 except Exception as e:  # noqa: BLE001 - cualquier fallo de pymongo
-    c2.error(f"**MongoDB**  \nNo responde: {e}", icon="⛔")
+    estado_tecnologia(c2, "MongoDB", f"No responde: {e}", "critico", "Sin conexión")
 try:
     fs = cx.hdfs_jmx("FSNamesystemState")
-    c3.success(f"**Hadoop HDFS**  \n{fs.get('NumLiveDataNodes', 0)} DataNodes vivos · "
-               f"{fs.get('FilesTotal', 0):,} archivos · {fs.get('CapacityUsed', 0) / 1e9:.1f} GB usados"
-               .replace(",", " "), icon="✅")
+    estado_tecnologia(c3, "Hadoop HDFS", f"{fs.get('NumLiveDataNodes', 0)} DataNodes vivos · "
+                      f"{fs.get('FilesTotal', 0):,} archivos · {fs.get('CapacityUsed', 0) / 1e9:.1f} GB usados"
+                      .replace(",", " "), "ok", "Conectado")
 except cx.ErrorFuente:
-    c3.warning("**Hadoop HDFS**  \nClúster apagado (`.\\hadoop.ps1 up`).", icon="⏸️")
+    estado_tecnologia(c3, "Hadoop HDFS", "Se enciende con hadoop.sh up (hadoop.ps1 en Windows).",
+                      "advertencia", "Clúster apagado")
 try:
     ej = datos.analitica("ejecuciones")
     ult = ej["inicio"].max()
-    c4.success(f"**Spark (resultados)**  \n{ej['trabajo'].nunique()} trabajos · última ejecución "
-               f"{ult:%d/%m/%Y %H:%M}", icon="✅")
+    estado_tecnologia(c4, "Spark (resultados)", f"{ej['trabajo'].nunique()} trabajos · última ejecución "
+                      f"{ult:%d/%m/%Y %H:%M} UTC", "ok", "Disponibles")
 except cx.ErrorFuente:
-    c4.warning("**Spark**  \nSin resultados aún (`.\\hadoop.ps1 spark`).", icon="⏸️")
+    estado_tecnologia(c4, "Spark", "Se generan con hadoop.sh spark.", "advertencia", "Sin resultados")
 
 # ---------------------------------------------------------------- KPIs
 try:
@@ -49,7 +51,7 @@ except Exception as e:  # noqa: BLE001
     aviso_fuente(e)
     st.stop()
 
-st.subheader("🚦 Movilidad")
+st.subheader("Movilidad")
 c = st.columns(4)
 kpi(c[0], "Vehículos detectados", k["mov_vehiculos"] / 1e6 if k["mov_vehiculos"] else None, "millones",
     "Pasos de vehículos: suma de las intensidades horarias de los puntos de tráfico (MongoDB)")
@@ -64,7 +66,7 @@ kpi(c[1], "Incidentes en Calle 30", k["mov_accidentes_c30"], "", "Histórico de 
 kpi(c[2], "Viajeros EMT por día", kp["viajeros_dia"], "", "Demanda real de autobuses EMT (PostgreSQL); no depende del distrito")
 st.caption("Fuente: MongoDB · lecturas e incidentes; viajeros: PostgreSQL · demanda_ruta")
 
-st.subheader("🌿 Ambiente")
+st.subheader("Ambiente")
 c = st.columns(4)
 kpi(c[0], "Temperatura media", k["amb_temperatura_prom"], "°C")
 kpi(c[1], "Humedad relativa media", k["amb_humedad_prom"], "%")
@@ -76,7 +78,7 @@ kpi(c[0], "CO medio", k["amb_co_prom_mg_m3"], "mg/m³",
 kpi(c[1], "Alertas ambientales", k["amb_alertas"], "", "Superaciones de umbrales de aire, clima y ruido")
 st.caption("Fuente: MongoDB · lecturas y alertas")
 
-st.subheader("⚡ Energía")
+st.subheader("Energía")
 try:
     perfil = datos.mg_consumo_hora(f)
     variacion, comparacion = datos.mg_variacion_energia(f)
@@ -100,7 +102,7 @@ else:
     kpi(c[1], "Hora de mayor consumo", f"{int(perfil.loc[perfil['kwh'].idxmax(), 'hora']):02d}:00")
 st.caption(f"Fuente: MongoDB · lecturas de energía (dato sintético). Variación: {comparacion.lower()}.")
 
-st.subheader("📡 IoT")
+st.subheader("IoT")
 c = st.columns(4)
 kpi(c[0], "Número de sensores", kp["sensores"], "", f"{kp['tipos_sensor']} tipos (PostgreSQL)")
 kpi(c[1], "Activos / inactivos", f"{kp['sensores_activos']} / {kp['sensores'] - kp['sensores_activos']}", "",
@@ -120,7 +122,10 @@ col1, col2 = st.columns(2)
 with col1:
     try:
         g = datos.pg_sensores(f).groupby("tipo_sensor", as_index=False).size().rename(columns={"size": "sensores"})
-        mostrar(dona(g, "tipo_sensor", "sensores", "Sensores por tipo", COLOR_TIPO), "PostgreSQL · sensores")
+        if g.empty:
+            st.info("Sin sensores para esos filtros.")
+        else:
+            mostrar(dona(g, "tipo_sensor", "sensores", "Sensores por tipo", COLOR_TIPO), "PostgreSQL · sensores")
     except cx.ErrorFuente as e:
         aviso_fuente(e)
 with col2:
@@ -137,12 +142,16 @@ with col2:
 st.subheader("Red de sensores")
 try:
     s = datos.pg_sensores(f)
-    fig = px.scatter_mapbox(s, lat="lat", lon="lon", color="categoria", color_discrete_map=COLOR_CATEGORIA,
-                         hover_name="nombre", hover_data={"codigo": True, "tipo_sensor": True, "distrito": True,
-                                                          "barrio": True, "estado": True, "lat": False, "lon": False},
-                         zoom=10.3, center={"lat": 40.42, "lon": -3.69}, mapbox_style="open-street-map")
-    fig.update_traces(marker=dict(size=10))
-    fig.update_layout(margin=dict(l=0, r=0, t=10, b=0))
-    mostrar(fig, f"PostgreSQL · vw_resumen_sensores ({len(s)} sensores ubicados en su barrio)", alto=520)
+    if s.empty:
+        st.info("Sin sensores para esos filtros.")
+    else:
+        fig = px.scatter_mapbox(s, lat="lat", lon="lon", color="categoria", color_discrete_map=COLOR_CATEGORIA,
+                                hover_name="nombre",
+                                hover_data={"codigo": True, "tipo_sensor": True, "distrito": True,
+                                            "barrio": True, "estado": True, "lat": False, "lon": False},
+                                zoom=10.3, center={"lat": 40.42, "lon": -3.69}, mapbox_style="open-street-map")
+        fig.update_traces(marker=dict(size=10))
+        fig.update_layout(margin=dict(l=0, r=0, t=10, b=0))
+        mostrar(fig, f"PostgreSQL · vw_resumen_sensores ({len(s)} sensores ubicados en su barrio)", alto=520)
 except cx.ErrorFuente as e:
     aviso_fuente(e)

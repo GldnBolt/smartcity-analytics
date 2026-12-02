@@ -7,12 +7,12 @@ import streamlit as st
 
 from comun import conexiones as cx
 from comun.catalogo import consultas_hive
-from comun.estilo import CATEGORICA, aviso_fuente, barras, encabezado, kpi, mostrar
+from comun.estilo import CATEGORICA, aviso_fuente, barras, encabezado, kpi, mostrar, resultado
 from comun.filtros import actuales
 
 f = actuales()
-encabezado("🐘 Hadoop y Hive", "Almacenamiento distribuido (HDFS), gestor de recursos (YARN) y consultas SQL "
-                               "sobre el histórico con Hive.")
+encabezado("Hadoop y Hive", "Almacenamiento distribuido (HDFS), gestor de recursos (YARN) y consultas SQL "
+                            "sobre el histórico con Hive.")
 
 # ---------------------------------------------------------------- HDFS
 st.subheader("HDFS")
@@ -86,7 +86,7 @@ sql = CONSULTAS[elegida]
 with st.expander("Ver HiveQL"):
     st.code(sql.strip(), language="sql")
 clave = ("hive", elegida, sql)
-if st.button("Ejecutar en Hive", type="primary", icon="▶️"):
+if st.button("Ejecutar en Hive", type="primary"):
     try:
         with st.spinner("Hive está ejecutando la consulta en el clúster..."):
             df, seg = cx.hive(sql)
@@ -95,7 +95,7 @@ if st.button("Ejecutar en Hive", type="primary", icon="▶️"):
         aviso_fuente(e)
 if clave in st.session_state:
     df, seg, cuando = st.session_state[clave]
-    st.success(f"{len(df)} filas en {seg:.1f} s (ejecutada a las {cuando:%H:%M:%S})")
+    resultado(len(df), seg, f" (ejecutada a las {cuando:%H:%M:%S})")
     st.dataframe(df, hide_index=True, use_container_width=True)
     if {"anio", "mes", "intensidad_media"} <= set(df.columns) and len(df) > 1:
         df["periodo"] = pd.to_datetime(dict(year=df.anio, month=df.mes, day=1))

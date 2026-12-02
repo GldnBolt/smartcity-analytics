@@ -8,14 +8,14 @@ import streamlit as st
 from comun import conexiones as cx
 from comun import datos
 from comun.catalogo import CONSULTAS_SPARK, consultas_hive, consultas_postgres
-from comun.estilo import aviso_fuente, encabezado
+from comun.estilo import aviso_excluido, aviso_fuente, encabezado, resultado
 from comun.filtros import actuales
 from mongodb.consultas import ConsultasMongo, a_local
 
 MAX_FILAS = 5000
 
 f = actuales()
-encabezado("🔎 Consultas obligatorias",
+encabezado("Consultas obligatorias",
            "Elige una tecnología y una consulta. Cada una muestra el código que se ejecuta y de dónde "
            "salen los datos.")
 
@@ -37,7 +37,7 @@ def tabla_mongo(filas) -> pd.DataFrame:
 
 def ejecutar(clave, consulta, fuente: str):
     """Botón de ejecución. `consulta` devuelve un DataFrame; el resultado se conserva en la sesión."""
-    if st.button("Ejecutar", type="primary", icon="▶️"):
+    if st.button("Ejecutar", type="primary"):
         try:
             with st.spinner("Ejecutando la consulta..."):
                 inicio = datetime.now()
@@ -49,7 +49,7 @@ def ejecutar(clave, consulta, fuente: str):
     if clave not in st.session_state:
         return
     df, segundos = st.session_state[clave]
-    st.success(f"{len(df)} filas en {segundos:.2f} s")
+    resultado(len(df), segundos)
     st.dataframe(df.head(MAX_FILAS), hide_index=True, use_container_width=True, height=420)
     nota = f" Se muestran las primeras {MAX_FILAS}; el CSV las incluye todas." if len(df) > MAX_FILAS else ""
     st.caption(f"Fuente: {fuente}.{nota}")
@@ -83,25 +83,35 @@ def mongodb():
     }
     elegida = st.selectbox("Consulta", list(opciones))
     metodo = opciones[elegida]
-    filtros = dict(f.mongo)
+    filtros = dict(f.mongo_sensores)
     args = {}
+    nota = "Se aplican los filtros laterales de período, distrito y tipo de sensor."
     try:
         if metodo in ("q1_lecturas_sensor", "q2_lecturas_rango"):
             if metodo == "q1_lecturas_sensor":
-                args["sensor"] = st.selectbox("Sensor", datos.mg_sensores(None))
+                args["sensor"] = st.selectbox("Sensor", datos.sensores_filtrados(f))
             args["limite"] = int(st.number_input("Máximo de filas", 100, MAX_FILAS, 500, step=100))
         elif metodo == "q4_eventos_criticos":
+            filtros = dict(f.mongo, tipo_evento=list(f.eventos) or None)
+            nota = "Se aplican los filtros laterales de período, distrito y tipo de evento."
             args["limite"] = int(st.number_input("Máximo de filas", 100, MAX_FILAS, 200, step=100))
         elif metodo == "q5_alertas_cercanas":
             filtros = {}
+            nota = "Consulta geoespacial: busca por radio y no usa los filtros laterales."
             args["radio_m"] = st.slider("Radio (metros)", 500, 10000, 3000, step=500)
         elif metodo == "q8_incidentes_por_categoria":
-            filtros.pop("zona")
+            filtros = {k: f.mongo[k] for k in ("desde", "hasta")}
+            nota = "Solo se aplica el período: los incidentes no son sensores y se ubican por vía."
         elif metodo == "q9_evolucion_mensual":
             args["variable"] = st.selectbox("Variable", ["no2", "pm10", "pm25", "temperatura", "humedad",
                                                          "intensidad", "consumo_kwh"])
             st.caption("La columna del año anterior solo tiene valores si el período supera 12 meses.")
         elif metodo == "q10_saturacion_hora_pico":
+            if not f.incluye("trafico"):
+                aviso_excluido("tráfico, que es lo que consulta esta pregunta")
+                return
+            filtros = dict(f.mongo)
+            nota = "Se aplican período y distrito; la consulta siempre usa sensores de tráfico."
             args["carga_min"] = st.slider("Carga mínima (%)", 0, 100, 70)
             args["ocupacion_min"] = st.slider("Ocupación mínima (%)", 0, 100, 20)
     except Exception as e:  # noqa: BLE001
@@ -109,8 +119,7 @@ def mongodb():
         return
     with st.expander("Ver el código (PyMongo)"):
         st.code(inspect.getsource(getattr(ConsultasMongo, metodo)), language="python")
-    st.caption("Se aplican los filtros laterales de período y distrito, salvo en 5b (radio geográfico) y en 8 "
-               "solo el período (los incidentes se ubican por vía).")
+    st.caption(nota)
     todos = {**filtros, **args}
     ejecutar(("mongo", metodo, repr(todos)),
              lambda: tabla_mongo(getattr(cx.mongo(), metodo)(**todos)), "MongoDB")

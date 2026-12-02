@@ -58,6 +58,15 @@ class ConsultasMongo:
             f["sensor_id"] = sensor
         return f
 
+    @staticmethod
+    def _ambientales(tipo=None):
+        """Tipos de sensor ambientales que quedan dentro del filtro `tipo` (puede no quedar ninguno)."""
+        ambientales = ["calidad_aire", "clima", "ruido"]
+        if not tipo:
+            return ambientales
+        elegidos = tipo if isinstance(tipo, (list, tuple)) else [tipo]
+        return [t for t in ambientales if t in elegidos]
+
     # ------------------------------------------------------------ catálogos UI
     def zonas(self):
         return sorted(self.db.lecturas.distinct("ubicacion.zona"))
@@ -102,14 +111,20 @@ class ConsultasMongo:
             {"$sort": {"tipo": 1, "variable": 1}},
         ], allowDiskUse=True))
 
-    def q4_eventos_criticos(self, limite=200, **f):
+    def _filtro_criticos(self, tipo_evento=None, **f):
         filtro = self._filtro(**f)
         filtro["severidad"] = {"$in": ["alta", "critica"]}
+        if tipo_evento:
+            filtro["tipo_evento"] = ({"$in": list(tipo_evento)} if isinstance(tipo_evento, (list, tuple))
+                                     else tipo_evento)
+        return filtro
+
+    def q4_eventos_criticos(self, limite=200, tipo_evento=None, **f):
+        filtro = self._filtro_criticos(tipo_evento, **f)
         return list(self.db.eventos.find(filtro, {"_id": 0}).sort("ts", -1).limit(limite))
 
-    def q4_eventos_por_tipo(self, **f):
-        filtro = self._filtro(**f)
-        filtro["severidad"] = {"$in": ["alta", "critica"]}
+    def q4_eventos_por_tipo(self, tipo_evento=None, **f):
+        filtro = self._filtro_criticos(tipo_evento, **f)
         return list(self.db.eventos.aggregate([
             {"$match": filtro},
             {"$group": {"_id": "$tipo_evento", "total": {"$sum": 1}}},
@@ -306,7 +321,7 @@ class ConsultasMongo:
         filtro_al = self._filtro(campo_tipo="tipo_sensor", **f)
         alertas = self.db.alertas.count_documents(filtro_al)
         alertas_amb = self.db.alertas.count_documents(
-            {**filtro_al, "tipo_sensor": filtro_al.get("tipo_sensor", {"$in": ["calidad_aire", "clima", "ruido"]})})
+            {**filtro_al, "tipo_sensor": {"$in": self._ambientales(f.get("tipo"))}})
         inc = self._filtro(desde=f.get("desde"), hasta=f.get("hasta"))  # Calle 30: sin zona
         horas = ((g["hasta"] - g["desde"]).total_seconds() / 3600) if g.get("desde") else 0
         rnd = lambda v, n=2: round(v, n) if isinstance(v, (int, float)) else None
@@ -331,7 +346,7 @@ class ConsultasMongo:
             "mov_congestion_prom": rnd(g.get("congestion"), 3),
             "mov_tiempo_km_min_c30": rnd(g.get("tiempo_km")),
             "mov_accidentes_c30": self.db.incidentes.count_documents(inc),
-            "ene_consumo_total_kwh": rnd(g.get("consumo_total"), 0),
+            "ene_consumo_total_kwh": rnd(g.get("consumo_total"), 0) if g.get("zonas_energia") else None,
             "ene_pico_kwh": rnd(g.get("consumo_pico"), 1),
             "ene_consumo_prom_zona_kwh": rnd(g["consumo_total"] / len(g["zonas_energia"]), 0)
             if g.get("zonas_energia") else None,

@@ -1,7 +1,7 @@
 """Estilo común de los gráficos y componentes del dashboard.
 
-Paleta categórica validada para daltonismo (orden fijo, nunca ciclado): el color sigue a la
-entidad, no a su posición. Escala secuencial de un solo tono (azul) para magnitudes y
+Paleta categórica sobria, validada para daltonismo entre series adyacentes, en orden fijo (nunca
+ciclado): el color sigue a la entidad, no a su posición. Escala secuencial de un solo tono (azul) para magnitudes y
 divergente azul-gris-rojo para valores con signo (correlaciones, variaciones).
 """
 from __future__ import annotations
@@ -10,11 +10,28 @@ import plotly.graph_objects as go
 import plotly.io as pio
 import streamlit as st
 
-CATEGORICA = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
-SECUENCIAL = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]
-DIVERGENTE = [[0.0, "#1757ac"], [0.25, "#6aabf1"], [0.5, "#efefef"], [0.75, "#f0807f"], [1.0, "#b8292a"]]
-TEXTO, TEXTO_2, REJILLA = "#191919", "#666666", "#ececec"
-ESTADO = {"ok": "#0aac23", "advertencia": "#fbb315", "critico": "#dc3c3d"}
+CATEGORICA = ["#1f5f99", "#c0762f", "#1f9583", "#93395f", "#a8932a", "#4f7a24", "#7566b8", "#ad4a37"]
+SECUENCIAL = ["#d6e1ec", "#b0c5da", "#87a7c6", "#5f89b1", "#3f6c99", "#2a547d", "#193a5a"]
+DIVERGENTE = [[0.0, "#214f7a"], [0.25, "#85a6c4"], [0.5, "#eeeeee"], [0.75, "#cf9282"], [1.0, "#93402f"]]
+TEXTO, TEXTO_2, REJILLA = "#1f2933", "#5f6b76", "#e8eaed"
+ESTADO = {"ok": "#3d7a4f", "advertencia": "#c9962f", "critico": "#a3433a"}
+ALZA, BAJA = DIVERGENTE[-1][1], DIVERGENTE[0][1]   # valores con signo
+TENUE, NEUTRO = SECUENCIAL[1], "#b9bfc6"           # serie de fondo y categoría apagada
+
+_CSS = f"""<style>
+h1 {{ font-size: 1.65rem !important; font-weight: 600 !important; }}
+h2, h3 {{ font-weight: 600 !important; }}
+h3 {{ font-size: 1.15rem !important; border-bottom: 1px solid {REJILLA}; padding-bottom: .35rem !important; }}
+[data-testid="stMetricValue"] {{ font-size: 1.5rem; font-weight: 600; }}
+[data-testid="stMetricLabel"] {{ color: {TEXTO_2}; }}
+[data-testid="stDecoration"] {{ display: none; }}
+.estado {{ border: 1px solid #d9dde2; border-radius: 4px; padding: .7rem .85rem; min-height: 6.2rem;
+           margin-bottom: 1rem; }}
+.estado b {{ display: block; }}
+.estado small {{ color: {TEXTO_2}; display: block; margin-top: .25rem; font-size: .82rem; }}
+.estado i {{ display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; margin-right: .35rem; }}
+.estado span {{ font-size: .8rem; color: {TEXTO_2}; }}
+</style>"""
 
 # Colores fijos por entidad: la misma categoría tiene el mismo color en todas las páginas.
 COLOR_CATEGORIA = {"Ambiente": CATEGORICA[0], "Movilidad": CATEGORICA[1], "Energía": CATEGORICA[2],
@@ -67,7 +84,7 @@ def kpi(col, etiqueta: str, valor, unidad: str = "", ayuda: str | None = None, d
     if valor is None or valor != valor:  # None o NaN
         texto = "—"
     elif isinstance(valor, (int, float)):
-        texto = f"{valor:,.{0 if abs(valor) >= 100 else decimales}f}"
+        texto = f"{valor:,.{0 if isinstance(valor, int) or abs(valor) >= 100 else decimales}f}"
         texto = texto.replace(",", " ")  # separador de miles con espacio
     else:
         texto = str(valor)
@@ -89,8 +106,28 @@ def dona(df, nombres: str, valores: str, titulo: str, colores: dict) -> go.Figur
     return fig
 
 
+def aplicar_css() -> None:
+    st.markdown(_CSS, unsafe_allow_html=True)
+
+
+def estado_tecnologia(col, nombre: str, detalle: str, estado: str, etiqueta: str) -> None:
+    """Tarjeta de conexión: el estado se lee en el texto; el punto de color solo lo acompaña."""
+    from html import escape
+    col.markdown(f"<div class='estado'><b>{escape(nombre)}</b>"
+                 f"<span><i style='background:{ESTADO[estado]}'></i>{escape(etiqueta)}</span>"
+                 f"<small>{escape(detalle)}</small></div>", unsafe_allow_html=True)
+
+
 def aviso_fuente(error: Exception) -> None:
-    st.warning(str(error), icon="⚠️")
+    st.warning(str(error))
+
+
+def aviso_excluido(que: str) -> None:
+    st.info(f"El filtro de tipo de sensor no incluye {que}.")
+
+
+def resultado(filas: int, segundos: float, extra: str = "") -> None:
+    st.markdown(f"**{filas:,} filas** en {segundos:.2f} s{extra}".replace(",", " "))
 
 
 def encabezado(titulo: str, descripcion: str) -> None:
@@ -111,7 +148,7 @@ def serie_con_media(df, col: str, titulo: str, unidad: str, color: str):
     d = con_media_movil(df, col)
     fig = px.line(d, x="fecha", y=[col, "media_movil"], title=titulo,
                   labels={"value": unidad, "fecha": "", "variable": ""},
-                  color_discrete_sequence=["#c9c9c9", color])
+                  color_discrete_sequence=[NEUTRO, color])
     fig.for_each_trace(lambda t: t.update(name={col: "Diario", "media_movil": "Media móvil 7 días"}[t.name],
                                           hovertemplate="%{y:.1f}"))
     return lineas(fig)

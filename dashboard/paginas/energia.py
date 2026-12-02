@@ -4,13 +4,16 @@ import streamlit as st
 
 from comun import conexiones as cx
 from comun import datos
-from comun.estilo import CATEGORICA, aviso_fuente, barras, encabezado, kpi, mostrar, serie_con_media
+from comun.estilo import CATEGORICA, aviso_excluido, aviso_fuente, barras, encabezado, kpi, mostrar, serie_con_media
 from comun.filtros import actuales
 
 f = actuales()
-encabezado("⚡ Energía", f"Consumo eléctrico por distrito · {f.descripcion}")
+encabezado("Energía", f"Consumo eléctrico por distrito · {f.descripcion}")
 st.info("Madrid no publica consumo eléctrico horario: este dato es **sintético**, modelado a partir de "
-        "la temperatura real, la hora y el día. Está marcado como tal en las bases de datos.", icon="ℹ️")
+        "la temperatura real, la hora y el día. Está marcado como tal en las bases de datos.")
+if not f.incluye("energia"):
+    aviso_excluido("energía")
+    st.stop()
 
 try:
     k = datos.mg_kpis(f)

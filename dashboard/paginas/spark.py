@@ -5,12 +5,12 @@ import streamlit as st
 
 from comun import conexiones as cx
 from comun import datos
-from comun.estilo import (CATEGORICA, COLOR_TIPO, DIVERGENTE, SECUENCIAL, aviso_fuente, barras, encabezado,
-                          lineas, mostrar)
+from comun.estilo import (ALZA, BAJA, CATEGORICA, COLOR_TIPO, DIVERGENTE, NEUTRO, SECUENCIAL, aviso_fuente, barras,
+                          encabezado, lineas, mostrar)
 from comun.filtros import actuales
 
 f = actuales()
-encabezado("✨ Análisis con Spark",
+encabezado("Análisis con Spark",
            "Procesamiento distribuido sobre YARN (3 executors) con DataFrames y Spark SQL. Spark lee de HDFS "
            "(lecturas IoT e histórico de tráfico) y de PostgreSQL, y guarda aquí sus resultados.")
 
@@ -25,6 +25,13 @@ def tabla(nombre):
 
 def por_zona(df, col="zona"):
     return df[df[col].isin(f.zonas)] if f.zonas else df
+
+
+def por_tipo(df, col="tipo"):
+    """Filtro de tipo de sensor; el histórico de tráfico usa subtipos (trafico_m30, trafico_urb)."""
+    if not f.tipos:
+        return df
+    return df[df[col].map(lambda t: "trafico" if t.startswith("trafico") else t).isin(f.tipos)]
 
 
 def en_periodo(df, col="fecha"):
@@ -43,16 +50,19 @@ pest = st.tabs(["1 · Sensores", "2 · Geografía", "3 · Evolución", "4 · Cor
 with pest[0]:
     st.markdown("**Sensores que generan más información.** `groupBy` + `countDistinct` y `dense_rank` "
                 "por fuente; join con los maestros de PostgreSQL por JDBC.")
-    act = por_zona(tabla("sensores_actividad"))
-    fuentes = sorted(act["fuente"].unique(), key=lambda x: not x.startswith("MongoDB"))
-    fuente = st.radio("Fuente", fuentes, horizontal=True,
-                      help="En el histórico de HDFS muchos puntos de la M-30 empatan: reportan cada 15 min sin huecos")
-    top = act[act["fuente"] == fuente].nsmallest(20, "ranking").sort_values("observaciones")
-    fig = px.bar(top, x="observaciones", y="sensor_id", orientation="h", color="tipo",
-                 color_discrete_map={**COLOR_TIPO, "trafico_m30": CATEGORICA[1], "trafico_urb": CATEGORICA[6]},
-                 hover_name="nombre", hover_data={"zona": True, "registros": True, "dias_con_datos": True},
-                 labels={"observaciones": "Observaciones", "sensor_id": "", "tipo": ""})
-    mostrar(barras(fig), "Spark · analitica.sensores_actividad", alto=520)
+    act = por_tipo(por_zona(tabla("sensores_actividad")))
+    if act.empty:
+        st.info("Sin sensores para esos filtros.")
+    else:
+        fuentes = sorted(act["fuente"].unique(), key=lambda x: not x.startswith("MongoDB"))
+        fuente = st.radio("Fuente", fuentes, horizontal=True,
+                          help="En el histórico de HDFS muchos puntos de la M-30 empatan: reportan cada 15 min sin huecos")
+        top = act[act["fuente"] == fuente].nsmallest(20, "ranking").sort_values("observaciones")
+        fig = px.bar(top, x="observaciones", y="sensor_id", orientation="h", color="tipo",
+                     color_discrete_map={**COLOR_TIPO, "trafico_m30": CATEGORICA[1], "trafico_urb": CATEGORICA[6]},
+                     hover_name="nombre", hover_data={"zona": True, "registros": True, "dias_con_datos": True},
+                     labels={"observaciones": "Observaciones", "sensor_id": "", "tipo": ""})
+        mostrar(barras(fig), "Spark · analitica.sensores_actividad", alto=520)
 
 # 2 ----------------------------------------------------------------------------------------------
 with pest[1]:
@@ -61,20 +71,26 @@ with pest[1]:
     ez = por_zona(tabla("eventos_zona"))
     origen = st.radio("Origen", sorted(ez["origen"].unique()), horizontal=True, key="origen_geo")
     sel = ez[ez["origen"] == origen]
-    por_d = sel.groupby(["zona", "lat", "lon"], as_index=False)["eventos"].sum()
-    col1, col2 = st.columns([3, 2])
-    with col1:
-        fig = px.scatter_mapbox(por_d, lat="lat", lon="lon", size="eventos", color="eventos", size_max=40,
-                             color_continuous_scale=SECUENCIAL, hover_name="zona", zoom=10,
-                             center={"lat": 40.42, "lon": -3.69}, mapbox_style="open-street-map")
-        fig.update_layout(margin=dict(l=0, r=0, t=10, b=0))
-        mostrar(fig, "Spark · analitica.eventos_zona", alto=460)
-    with col2:
-        cat = sel.groupby("categoria", as_index=False)["eventos"].sum().nlargest(10, "eventos").sort_values("eventos")
-        fig = px.bar(cat, x="eventos", y="categoria", orientation="h", labels={"eventos": "", "categoria": ""},
-                     title="Por categoría")
-        fig.update_traces(marker_color=CATEGORICA[0])
-        mostrar(barras(fig), "Spark · analitica.eventos_zona", alto=460)
+    if origen == "evento" and f.eventos:
+        sel = sel[sel["categoria"].isin(f.eventos)]
+    if sel.empty:
+        st.info("Sin eventos para esos filtros.")
+    else:
+        por_d = sel.groupby(["zona", "lat", "lon"], as_index=False)["eventos"].sum()
+        col1, col2 = st.columns([3, 2])
+        with col1:
+            fig = px.scatter_mapbox(por_d, lat="lat", lon="lon", size="eventos", color="eventos", size_max=40,
+                                    color_continuous_scale=SECUENCIAL, hover_name="zona", zoom=10,
+                                    center={"lat": 40.42, "lon": -3.69}, mapbox_style="open-street-map")
+            fig.update_layout(margin=dict(l=0, r=0, t=10, b=0))
+            mostrar(fig, "Spark · analitica.eventos_zona", alto=460)
+        with col2:
+            cat = sel.groupby("categoria", as_index=False)["eventos"].sum()
+            cat = cat.nlargest(10, "eventos").sort_values("eventos")
+            fig = px.bar(cat, x="eventos", y="categoria", orientation="h", labels={"eventos": "", "categoria": ""},
+                         title="Por categoría")
+            fig.update_traces(marker_color=CATEGORICA[0])
+            mostrar(barras(fig), "Spark · analitica.eventos_zona", alto=460)
 
 # 3 ----------------------------------------------------------------------------------------------
 with pest[2]:
@@ -155,16 +171,19 @@ with pest[5]:
 with pest[6]:
     st.markdown("**Detección de anomalías.** Para cada sensor y variable, Spark calcula media y desviación "
                 "estándar con funciones de ventana; un día es anómalo si |z| ≥ 3.")
-    an = en_periodo(por_zona(tabla("anomalias")))
-    res = an.groupby(["tipo", "variable", "direccion"], as_index=False).size().rename(columns={"size": "dias"})
-    res["serie"] = res["tipo"] + " · " + res["variable"]
-    res["direccion"] = res["direccion"].map({"alta": "Por encima", "baja": "Por debajo"})
-    fig = px.bar(res.sort_values("dias"), x="dias", y="serie", color="direccion", orientation="h",
-                 color_discrete_map={"Por encima": "#b8292a", "Por debajo": "#1757ac"},
-                 labels={"dias": "Días anómalos", "serie": "", "direccion": ""})
-    mostrar(barras(fig), "Spark · analitica.anomalias", alto=420)
-    st.dataframe(an.sort_values("z", key=abs, ascending=False).head(500), hide_index=True,
-                 use_container_width=True, height=320)
+    an = en_periodo(por_tipo(por_zona(tabla("anomalias"))))
+    if an.empty:
+        st.info("Sin anomalías para esos filtros.")
+    else:
+        res = an.groupby(["tipo", "variable", "direccion"], as_index=False).size().rename(columns={"size": "dias"})
+        res["serie"] = res["tipo"] + " · " + res["variable"]
+        res["direccion"] = res["direccion"].map({"alta": "Por encima", "baja": "Por debajo"})
+        fig = px.bar(res.sort_values("dias"), x="dias", y="serie", color="direccion", orientation="h",
+                     color_discrete_map={"Por encima": ALZA, "Por debajo": BAJA},
+                     labels={"dias": "Días anómalos", "serie": "", "direccion": ""})
+        mostrar(barras(fig), "Spark · analitica.anomalias", alto=420)
+        st.dataframe(an.sort_values("z", key=abs, ascending=False).head(500), hide_index=True,
+                     use_container_width=True, height=320)
 
 # 8 ----------------------------------------------------------------------------------------------
 with pest[7]:
@@ -189,11 +208,11 @@ with pest[8]:
     var["nombre"] = var["etiqueta"]
     var["sentido"] = var["variacion_pct"].map(lambda v: "Aumenta" if v >= 0 else "Disminuye")
     fig = px.bar(var.sort_values("variacion_pct"), x="variacion_pct", y="nombre", orientation="h", color="sentido",
-                 color_discrete_map={"Aumenta": "#b8292a", "Disminuye": "#1757ac"},
+                 color_discrete_map={"Aumenta": ALZA, "Disminuye": BAJA},
                  hover_data={"anio": True, "valor_meses_comparables": True, "valor_anio_anterior": True,
                              "meses_comparables": True},
                  labels={"variacion_pct": "Variación respecto al año anterior (%)", "nombre": "", "sentido": ""})
-    fig.add_vline(x=0, line_color="#999999", line_width=1)
+    fig.add_vline(x=0, line_color=NEUTRO, line_width=1)
     mostrar(barras(fig), "Spark · analitica.comparacion_anual", alto=480)
     st.dataframe(ca, hide_index=True, use_container_width=True)
 

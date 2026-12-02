@@ -4,11 +4,12 @@ import streamlit as st
 
 from comun import conexiones as cx
 from comun import datos
-from comun.estilo import CATEGORICA, aviso_fuente, barras, encabezado, kpi, lineas, mostrar, serie_con_media
+from comun.estilo import (CATEGORICA, TENUE, aviso_excluido, aviso_fuente, barras, encabezado, kpi, lineas,
+                          mostrar, serie_con_media)
 from comun.filtros import actuales
 
 f = actuales()
-encabezado("🚦 Movilidad", f"Tráfico, transporte público e incidentes · {f.descripcion}")
+encabezado("Movilidad", f"Tráfico, transporte público e incidentes · {f.descripcion}")
 
 try:
     k, kp = datos.mg_kpis(f), datos.pg_kpis(f)
@@ -20,29 +21,37 @@ try:
 except Exception as e:  # noqa: BLE001
     aviso_fuente(e)
 
-col1, col2 = st.columns(2)
-with col1:
-    try:
-        s = datos.pg_serie_diaria(f, "trafico", "intensidad")
-        fig = serie_con_media(s, "promedio", "Intensidad media diaria de tráfico", "veh/h", CATEGORICA[0])
-        mostrar(fig, "PostgreSQL · mediciones_diarias (producida por Spark)")
-    except cx.ErrorFuente as e:
-        aviso_fuente(e)
-with col2:
-    try:
-        t = datos.analitica("tendencias")
-        t = t[(t["indicador"].isin(["hist_intensidad", "trafico_intensidad"]))
-              & t["tipo_periodo"].str.startswith("hora_")]
-        t = t[t["indicador"] == "hist_intensidad"] if (t["indicador"] == "hist_intensidad").any() else t
-        t["Tipo de día"] = t["tipo_periodo"].map({"hora_laborable": "Laborable", "hora_fin_de_semana": "Fin de semana"})
-        fig = px.line(t.sort_values("orden"), x="orden", y="valor", color="Tipo de día",
-                      color_discrete_sequence=CATEGORICA, markers=True,
-                      labels={"orden": "Hora del día", "valor": "veh/h"},
-                      title="Perfil horario del tráfico (histórico completo)")
-        fig.update_xaxes(dtick=2)
-        mostrar(lineas(fig), "Spark · analitica.tendencias (histórico de tráfico en HDFS)")
-    except cx.ErrorFuente as e:
-        aviso_fuente(e)
+def graficos_trafico():
+    col1, col2 = st.columns(2)
+    with col1:
+        try:
+            s = datos.pg_serie_diaria(f, "trafico", "intensidad")
+            fig = serie_con_media(s, "promedio", "Intensidad media diaria de tráfico", "veh/h", CATEGORICA[0])
+            mostrar(fig, "PostgreSQL · mediciones_diarias (producida por Spark)")
+        except cx.ErrorFuente as e:
+            aviso_fuente(e)
+    with col2:
+        try:
+            t = datos.analitica("tendencias")
+            t = t[(t["indicador"].isin(["hist_intensidad", "trafico_intensidad"]))
+                  & t["tipo_periodo"].str.startswith("hora_")]
+            t = t[t["indicador"] == "hist_intensidad"] if (t["indicador"] == "hist_intensidad").any() else t
+            t["Tipo de día"] = t["tipo_periodo"].map({"hora_laborable": "Laborable",
+                                                      "hora_fin_de_semana": "Fin de semana"})
+            fig = px.line(t.sort_values("orden"), x="orden", y="valor", color="Tipo de día",
+                          color_discrete_sequence=CATEGORICA, markers=True,
+                          labels={"orden": "Hora del día", "valor": "veh/h"},
+                          title="Perfil horario del tráfico (histórico completo)")
+            fig.update_xaxes(dtick=2)
+            mostrar(lineas(fig), "Spark · analitica.tendencias (histórico de tráfico en HDFS)")
+        except cx.ErrorFuente as e:
+            aviso_fuente(e)
+
+
+if f.incluye("trafico"):
+    graficos_trafico()
+else:
+    aviso_excluido("tráfico: se ocultan sus gráficos (el transporte EMT y los incidentes no son sensores)")
 
 st.subheader("Transporte público EMT")
 col1, col2 = st.columns(2)
@@ -72,7 +81,7 @@ try:
     dd = datos.pg_demanda_diaria(f)
     fig = px.line(dd, x="fecha", y=["viajeros", "media_7d"], title="Viajeros diarios de la EMT",
                   labels={"value": "Viajeros", "fecha": "", "variable": ""},
-                  color_discrete_sequence=["#9dc8f7", CATEGORICA[0]])
+                  color_discrete_sequence=[TENUE, CATEGORICA[0]])
     fig.for_each_trace(lambda tr: tr.update(name={"viajeros": "Diario", "media_7d": "Media móvil 7 días"}[tr.name]))
     mostrar(lineas(fig), "PostgreSQL · demanda_ruta (función de ventana para la media móvil)", alto=320)
 except cx.ErrorFuente as e:

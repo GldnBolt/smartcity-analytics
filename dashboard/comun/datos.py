@@ -1,7 +1,8 @@
 """Consultas del dashboard, con caché. Cada función indica la tecnología que consulta.
 
-Los filtros (período y distritos) llegan como `Filtros`; en SQL se aplican con parámetros del
-driver (nunca concatenando texto): %(desde)s, %(hasta)s (exclusivo) y %(zonas)s (NULL = todos).
+Los filtros (período, distritos, tipo de sensor y tipo de evento) llegan como `Filtros`; en SQL
+se aplican con parámetros del driver (nunca concatenando texto): %(desde)s, %(hasta)s
+(exclusivo), %(zonas)s y %(tipos)s (NULL = todos).
 """
 from __future__ import annotations
 
@@ -16,6 +17,7 @@ from comun.periodos import periodos_a_comparar
 
 TTL = 600
 FILTRO_ZONA = "(%(zonas)s::text[] IS NULL OR d.nombre = ANY(%(zonas)s))"
+FILTRO_TIPO = "(%(tipos)s::text[] IS NULL OR {col} = ANY(%(tipos)s))"
 
 
 # ================================================================ PostgreSQL
@@ -25,7 +27,7 @@ def pg_kpis(f: Filtros) -> dict:
         SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE s.estado = 'activo') AS activos,
                COUNT(DISTINCT s.tipo_sensor) AS tipos
         FROM sensores s JOIN ubicaciones u USING (id_ubicacion) JOIN distritos d ON d.id = u.id_distrito
-        WHERE {FILTRO_ZONA}""", f.pg).iloc[0]
+        WHERE {FILTRO_ZONA} AND {FILTRO_TIPO.format(col="s.tipo_sensor")}""", f.pg).iloc[0]
     # La demanda de la EMT es por línea, no por distrito: el filtro de distritos no se aplica.
     emt = pg("""
         SELECT COALESCE(SUM(viajeros), 0) AS viajeros, COUNT(DISTINCT id_ruta) AS lineas,
@@ -44,7 +46,7 @@ def pg_sensores(f: Filtros) -> pd.DataFrame:
                v.estado, v.fuente_datos, v.nombre_zona AS barrio, v.distrito, v.nombre_organismo AS organismo,
                v.latitud::float8 AS lat, v.longitud::float8 AS lon
         FROM vw_resumen_sensores v JOIN distritos d ON d.id = v.id_distrito
-        WHERE {FILTRO_ZONA}
+        WHERE {FILTRO_ZONA} AND {FILTRO_TIPO.format(col="v.tipo_sensor")}
         ORDER BY v.codigo""", f.pg)
 
 
@@ -150,17 +152,19 @@ def _df(filas) -> pd.DataFrame:
 
 @st.cache_data(ttl=TTL, show_spinner=False)
 def mg_kpis(f: Filtros) -> dict:
-    return mongo().kpis(**f.mongo)
+    return mongo().kpis(**f.mongo_sensores)
 
 
 @st.cache_data(ttl=TTL, show_spinner=False)
 def mg_distribucion_tipo(f: Filtros) -> pd.DataFrame:
-    return _df(mongo().distribucion_por_tipo(**f.mongo))
+    return _df(mongo().distribucion_por_tipo(**f.mongo_sensores))
 
 
 @st.cache_data(ttl=TTL, show_spinner=False)
 def mg_variacion_energia(f: Filtros) -> tuple[float | None, str]:
     """Variación (%) del consumo diario medio entre dos períodos (ver comun/periodos.py)."""
+    if not f.incluye("energia"):
+        return None, "El filtro de tipo de sensor excluye energía"
     periodos = periodos_a_comparar(f.desde, f.hasta + timedelta(days=1), FECHA_MIN)
     if periodos is None:
         return None, "Elige un período de al menos dos días"
@@ -182,11 +186,19 @@ def mg_mapa(f: Filtros, variable: str) -> pd.DataFrame:
 
 @st.cache_data(ttl=TTL, show_spinner=False)
 def mg_alertas_zona(f: Filtros, tipos: tuple[str, ...] | None = None) -> pd.DataFrame:
-    return _df(mongo().q5_alertas_por_zona(tipo=list(tipos) if tipos else None, **f.mongo))
+    """Alertas por distrito. `tipos` restringe a los de una página, dentro del filtro global."""
+    if tipos is None:
+        return _df(mongo().q5_alertas_por_zona(**f.mongo_sensores))
+    tipos = f.seleccion(tipos)
+    if not tipos:  # una lista vacía en la consulta significaría "todos"
+        return pd.DataFrame()
+    return _df(mongo().q5_alertas_por_zona(tipo=list(tipos), **f.mongo))
 
 
 @st.cache_data(ttl=TTL, show_spinner=False)
 def mg_consumo_hora(f: Filtros) -> pd.DataFrame:
+    if not f.incluye("energia"):
+        return pd.DataFrame()
     return _df(mongo().consumo_por_hora(**f.mongo))
 
 
@@ -198,13 +210,13 @@ def mg_incidentes(f: Filtros) -> pd.DataFrame:
 
 @st.cache_data(ttl=TTL, show_spinner=False)
 def mg_eventos_tipo(f: Filtros) -> pd.DataFrame:
-    return _df(mongo().q4_eventos_por_tipo(**f.mongo))
+    return _df(mongo().q4_eventos_por_tipo(tipo_evento=list(f.eventos) or None, **f.mongo))
 
 
 @st.cache_data(ttl=TTL, show_spinner=False)
 def mg_eventos_criticos(f: Filtros, limite: int = 200) -> pd.DataFrame:
     from mongodb.consultas import a_local
-    df = _df(mongo().q4_eventos_criticos(limite=limite, **f.mongo))
+    df = _df(mongo().q4_eventos_criticos(limite=limite, tipo_evento=list(f.eventos) or None, **f.mongo))
     if df.empty:
         return df
     df["ts"] = df["ts"].map(a_local)
@@ -219,7 +231,7 @@ def mg_lecturas(f: Filtros, tipo: str | None, sensor: str | None, limite: int = 
     from mongodb.consultas import a_local
     m = f.mongo
     filas = mongo().q2_lecturas_rango(m["desde"], m["hasta"], limite=limite, zona=m["zona"],
-                                      tipo=tipo, sensor=sensor)
+                                      tipo=tipo or list(f.tipos) or None, sensor=sensor)
     if not filas:
         return pd.DataFrame()
     base = pd.DataFrame([{"fecha_hora": a_local(d["ts"]), "sensor_id": d["sensor_id"], "tipo": d["tipo"],
@@ -231,6 +243,13 @@ def mg_lecturas(f: Filtros, tipo: str | None, sensor: str | None, limite: int = 
 @st.cache_data(ttl=3600, show_spinner=False)
 def mg_sensores(tipo: str | None) -> list[str]:
     return mongo().sensores(tipo)
+
+
+def sensores_filtrados(f: Filtros, tipo: str | None = None) -> list[str]:
+    """Sensores del tipo pedido o, sin él, de los tipos elegidos en el filtro global."""
+    if tipo or not f.tipos:
+        return mg_sensores(tipo)
+    return sorted(s for t in f.tipos for s in mg_sensores(t))
 
 
 @st.cache_data(ttl=TTL, show_spinner=False)
