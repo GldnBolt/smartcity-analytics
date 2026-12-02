@@ -4,6 +4,13 @@
 #
 # Hadoop se fija en 3.4.1 para alinearlo con la versión soportada por Hive 4.1.0.
 
+# Límite de archivos abiertos: con el valor heredado de Docker en Linux (casi ilimitado) la JVM
+# aborta al arrancar con "unable to allocate file descriptor table".
+x-ulimits: &ulimits
+  nofile:
+    soft: 65536
+    hard: 65536
+
 services:
   namenode:
     build:
@@ -13,6 +20,7 @@ services:
     container_name: smartcity-namenode
     hostname: namenode
     profiles: ["hadoop"]
+    ulimits: *ulimits
     command: ["/opt/smartcity/namenode-entrypoint.sh"]
     environment:
       HADOOP_CONF_DIR: /opt/hadoop/etc/hadoop
@@ -38,6 +46,7 @@ services:
     container_name: smartcity-datanode1
     hostname: datanode1
     profiles: ["hadoop"]
+    ulimits: *ulimits
     depends_on:
       namenode:
         condition: service_healthy
@@ -56,6 +65,7 @@ services:
     container_name: smartcity-datanode2
     hostname: datanode2
     profiles: ["hadoop"]
+    ulimits: *ulimits
     depends_on:
       namenode:
         condition: service_healthy
@@ -74,6 +84,7 @@ services:
     container_name: smartcity-datanode3
     hostname: datanode3
     profiles: ["hadoop"]
+    ulimits: *ulimits
     depends_on:
       namenode:
         condition: service_healthy
@@ -92,6 +103,7 @@ services:
     container_name: smartcity-resourcemanager
     hostname: resourcemanager
     profiles: ["hadoop"]
+    ulimits: *ulimits
     depends_on:
       namenode:
         condition: service_healthy
@@ -117,6 +129,7 @@ services:
     container_name: smartcity-nodemanager1
     hostname: nodemanager1
     profiles: ["hadoop"]
+    ulimits: *ulimits
     depends_on:
       resourcemanager:
         condition: service_healthy
@@ -138,6 +151,7 @@ services:
     container_name: smartcity-nodemanager2
     hostname: nodemanager2
     profiles: ["hadoop"]
+    ulimits: *ulimits
     depends_on:
       resourcemanager:
         condition: service_healthy
@@ -159,6 +173,7 @@ services:
     container_name: smartcity-nodemanager3
     hostname: nodemanager3
     profiles: ["hadoop"]
+    ulimits: *ulimits
     depends_on:
       resourcemanager:
         condition: service_healthy
@@ -180,6 +195,7 @@ services:
     container_name: smartcity-hive
     hostname: hiveserver2
     profiles: ["hadoop"]
+    ulimits: *ulimits
     depends_on:
       namenode:
         condition: service_healthy
@@ -216,6 +232,7 @@ services:
     image: smartcity-spark:3.5.5
     hostname: spark
     profiles: ["hadoop"]
+    ulimits: *ulimits
     depends_on:
       namenode:
         condition: service_healthy
