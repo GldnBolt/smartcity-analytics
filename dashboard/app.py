@@ -15,6 +15,9 @@ paginas = {
     "Panorama": [
         st.Page("paginas/inicio.py", title="Resumen", icon="🏙️", default=True),
     ],
+    "Consultas": [
+        st.Page("paginas/consultas.py", title="Consultas obligatorias", icon="🔎"),
+    ],
     "Indicadores urbanos": [
         st.Page("paginas/movilidad.py", title="Movilidad", icon="🚦"),
         st.Page("paginas/ambiente.py", title="Ambiente", icon="🌿"),

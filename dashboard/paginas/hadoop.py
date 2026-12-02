@@ -6,6 +6,7 @@ import plotly.express as px
 import streamlit as st
 
 from comun import conexiones as cx
+from comun.catalogo import consultas_hive
 from comun.estilo import CATEGORICA, aviso_fuente, barras, encabezado, kpi, mostrar
 from comun.filtros import actuales
 
@@ -78,29 +79,7 @@ st.markdown("Hive 4 compila cada consulta a un DAG de Tez que lee los archivos d
             "HiveServer2). Sobre el CSV del histórico tarda minutos: las consultas se ejecutan solo al pulsar el botón.")
 
 anio_desde, anio_hasta = f.desde.year * 100 + f.desde.month, f.hasta.year * 100 + f.hasta.month
-CONSULTAS = {
-    "¿Cuántas mediciones existen por sensor?": """
-        SELECT id AS punto_medida, COUNT(*) AS mediciones
-        FROM trafico_historico GROUP BY id ORDER BY mediciones DESC LIMIT 20""",
-    "¿Cuál sensor produjo mayor cantidad de datos?": """
-        SELECT id AS punto_medida, tipo_elem, COUNT(*) AS mediciones
-        FROM trafico_historico GROUP BY id, tipo_elem ORDER BY mediciones DESC LIMIT 1""",
-    "¿Cuál es la temperatura promedio histórica?": """
-        SELECT ROUND(AVG(valor), 2) AS temperatura_promedio, MIN(valor) AS minima, MAX(valor) AS maxima,
-               COUNT(*) AS mediciones, COUNT(DISTINCT sensor_id) AS estaciones
-        FROM lecturas_iot WHERE tipo = 'clima' AND variable = 'temperatura'""",
-    "¿Cuál es la cantidad de eventos por zona?": """
-        SELECT zona, COUNT(*) AS eventos,
-               SUM(CASE WHEN severidad IN ('alta', 'critica') THEN 1 ELSE 0 END) AS graves
-        FROM eventos_iot GROUP BY zona ORDER BY eventos DESC""",
-    "¿Cuál es el comportamiento de los sensores en el período elegido?": f"""
-        SELECT anio, mes, COUNT(*) AS mediciones, COUNT(DISTINCT id) AS sensores,
-               ROUND(AVG(CASE WHEN CAST(intensidad AS DOUBLE) >= 0 THEN CAST(intensidad AS DOUBLE) END), 1) AS intensidad_media,
-               ROUND(AVG(CASE WHEN CAST(carga AS DOUBLE) >= 0 THEN CAST(carga AS DOUBLE) END), 1) AS carga_media
-        FROM trafico_historico
-        WHERE anio * 100 + mes BETWEEN {anio_desde} AND {anio_hasta}
-        GROUP BY anio, mes ORDER BY anio, mes""",
-}
+CONSULTAS = consultas_hive(anio_desde, anio_hasta)
 
 elegida = st.selectbox("Pregunta", list(CONSULTAS))
 sql = CONSULTAS[elegida]

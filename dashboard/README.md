@@ -14,7 +14,8 @@ encendido (`.\hadoop.ps1 up`); si está apagado, esa página lo indica y el rest
 
 | Página | Contenido | Tecnologías |
 |---|---|---|
-| Resumen | Estado de las 4 tecnologías, KPIs de movilidad, ambiente, energía e IoT, mapa de sensores | PostgreSQL, MongoDB, HDFS, Spark |
+| Resumen | Estado de las 4 tecnologías, KPIs de movilidad, ambiente, energía e IoT, donas por tipo de sensor, mapa de sensores | PostgreSQL, MongoDB, HDFS, Spark |
+| Consultas obligatorias | Selector de tecnología para ejecutar las consultas obligatorias, con su código y descarga CSV | PostgreSQL, MongoDB, Hive, Spark |
 | Movilidad | Intensidad diaria, perfil horario del histórico, demanda EMT por hora y por línea, incidentes de Calle 30 | PostgreSQL, MongoDB, Spark |
 | Ambiente | Serie diaria con umbrales legales, mapa por estación, media por distrito, alertas | PostgreSQL, MongoDB |
 | Energía | Perfil horario, consumo por distrito, serie diaria, consumo vs. temperatura | MongoDB, PostgreSQL, Spark |
@@ -34,6 +35,8 @@ parámetros de las consultas en PostgreSQL (`%(desde)s`, `ANY(%(zonas)s)`) y Mon
 | [`comun/conexiones.py`](comun/conexiones.py) | Conexión a PostgreSQL, MongoDB, HDFS/YARN (REST) y Hive (PyHive) |
 | [`comun/datos.py`](comun/datos.py) | Consultas parametrizadas con caché; reutiliza [`mongodb/consultas.py`](../mongodb/consultas.py) |
 | [`comun/filtros.py`](comun/filtros.py) | Filtros globales |
+| [`comun/catalogo.py`](comun/catalogo.py) | Catálogo de consultas obligatorias (lee `postgres/sql/03_consultas.sql`) |
+| [`comun/periodos.py`](comun/periodos.py) | Períodos que compara la variación de consumo |
 | [`comun/estilo.py`](comun/estilo.py) | Paleta validada para daltonismo, plantilla de Plotly, KPIs |
 | [`paginas/`](paginas/) | Una página por tema |
 
