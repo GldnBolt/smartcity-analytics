@@ -44,12 +44,15 @@ switch ($Action) {
         DC exec hiveserver2 beeline -u 'jdbc:hive2://localhost:10000/smartcity' -f /opt/smartcity/hive/02_consultas_hive.sql
     }
     'demo' {
-        DC exec namenode /opt/smartcity/demo-hdfs.sh
+        # Se copia en cada ejecución: los cambios al script no requieren reconstruir la imagen.
+        docker cp hadoop/scripts/demo-hdfs.sh smartcity-namenode:/tmp/demo-hdfs.sh
+        DC exec -T namenode bash /tmp/demo-hdfs.sh
     }
     'evidencias' {
         # Evidencia textual de HDFS/YARN y de Hive en docs/evidencias/ (Hive tarda varios minutos).
         New-Item -ItemType Directory -Force docs/evidencias | Out-Null
         docker cp hadoop/scripts/evidencias-hdfs.sh smartcity-namenode:/tmp/evidencias-hdfs.sh
+        docker cp hadoop/scripts/demo-hdfs.sh smartcity-namenode:/tmp/demo-hdfs.sh
         DC exec -T namenode bash /tmp/evidencias-hdfs.sh | Out-File -Encoding utf8 docs/evidencias/hdfs.txt
         DC up -d --wait hiveserver2
         DC exec -T hiveserver2 beeline -u 'jdbc:hive2://localhost:10000/smartcity' --silent=true -f /opt/smartcity/hive/04_evidencias_hive.sql | Out-File -Encoding utf8 docs/evidencias/hive.txt

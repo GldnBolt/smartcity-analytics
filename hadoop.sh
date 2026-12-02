@@ -20,10 +20,14 @@ case "$ACTION" in
     ;;
   hive-init) "${DC[@]}" exec hiveserver2 beeline -u 'jdbc:hive2://localhost:10000/default' -f /opt/smartcity/hive/01_esquema_hive.sql ;;
   hive-query) "${DC[@]}" exec hiveserver2 beeline -u 'jdbc:hive2://localhost:10000/smartcity' -f /opt/smartcity/hive/02_consultas_hive.sql ;;
-  demo) "${DC[@]}" exec namenode /opt/smartcity/demo-hdfs.sh ;;
+  demo)
+    docker cp hadoop/scripts/demo-hdfs.sh smartcity-namenode:/tmp/demo-hdfs.sh
+    "${DC[@]}" exec -T namenode bash /tmp/demo-hdfs.sh
+    ;;
   evidencias)
     mkdir -p docs/evidencias
     docker cp hadoop/scripts/evidencias-hdfs.sh smartcity-namenode:/tmp/evidencias-hdfs.sh
+    docker cp hadoop/scripts/demo-hdfs.sh smartcity-namenode:/tmp/demo-hdfs.sh
     "${DC[@]}" exec -T namenode bash /tmp/evidencias-hdfs.sh > docs/evidencias/hdfs.txt
     "${DC[@]}" up -d --wait hiveserver2
     "${DC[@]}" exec -T hiveserver2 beeline -u 'jdbc:hive2://localhost:10000/smartcity' --silent=true -f /opt/smartcity/hive/04_evidencias_hive.sql > docs/evidencias/hive.txt

@@ -38,4 +38,4 @@ seccion "hdfs fsck: resumen del histórico completo"
 hdfs fsck /smartcity/landing/trafico_csv 2>/dev/null | sed -n '/Status:/,$p'
 
 seccion "Comandos HDFS obligatorios: mkdir, put, ls, cat, get, rm"
-/opt/smartcity/demo-hdfs.sh 2>/dev/null | sed '/^7)/,$d'
+bash /tmp/demo-hdfs.sh 2>/dev/null | sed '/^7)/,$d'

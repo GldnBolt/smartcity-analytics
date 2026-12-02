@@ -4,28 +4,136 @@ Guion, demostración y preguntas probables, ordenados según la rúbrica. Está 
 unos 45 de presentación con demostración en vivo y 15 de preguntas. Si las preguntas van aparte, los
 bloques 3 a 7 pueden extenderse.
 
-## 1. Antes de entrar (30 minutos antes)
+## 1. Cómo arrancar el proyecto
 
-Docker tiene 8 GB de RAM: no hay que levantar todo a la vez ni lanzar Spark durante la demo.
+Todo se ejecuta desde **PowerShell** en la carpeta del proyecto. Hay dos casos:
+
+- **A.** La computadora de la defensa ya tiene los datos cargados: solo se encienden los servicios
+  (~10 minutos, contando un trabajo de Spark de 5 minutos).
+- **B.** Es otra computadora: hay que cargar todo desde cero (≈1,5–2 horas). Se hace **el día anterior**.
+
+### 1.A Día de la defensa (datos ya cargados), 30 minutos antes
+
+**0. Preparar la máquina**
+
+- Cerrar juegos, Steam, Discord y todo lo que no se use. Con 16 GB, si Windows se queda sin RAM libre,
+  Docker Desktop se cuelga ("Starting the Docker Engine…").
+- Abrir Docker Desktop y esperar a que diga *Engine running*.
+
+**1. Permitir los scripts en esta ventana** (no cambia la configuración del sistema):
 
 ```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass   # permite ejecutar los .ps1 en esta ventana
-docker compose up -d --wait postgres mongo
-.\hadoop.ps1 up                                             # HDFS + YARN + Hive (Hive tarda ~1 min)
-docker compose --profile dashboard up -d dashboard          # http://localhost:8501
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ```
 
-Comprobar:
+**2. PostgreSQL y el clúster Hadoop** (NameNode, 3 DataNodes, YARN y Hive; 1–2 min):
+
+```powershell
+docker compose up -d --wait postgres
+.\hadoop.ps1 up
+```
+
+**3. Un trabajo de Spark para que YARN tenga algo que mostrar** (~5 min). YARN no guarda el historial de
+aplicaciones entre reinicios: sin este paso, http://localhost:8088 aparece vacío. Esta acción detiene
+Hive para liberar RAM; el paso 4 lo vuelve a levantar.
+
+```powershell
+.\hadoop.ps1 spark -Job analisis
+```
+
+**4. MongoDB, Hive de nuevo y el dashboard:**
+
+```powershell
+docker compose up -d --wait mongo
+.\hadoop.ps1 up
+docker compose --profile dashboard up -d dashboard
+```
+
+**5. Abrir en el navegador**
+
+| Qué | Dirección |
+|---|---|
+| Dashboard | http://localhost:8501 |
+| NameNode (HDFS) | http://localhost:9870 |
+| YARN | http://localhost:8088 |
+
+**6. Comprobar**
 
 - [ ] Dashboard → **Resumen**: las cuatro tarjetas de tecnología en verde.
-- [ ] http://localhost:9870 (NameNode) muestra 3 DataNodes vivos.
-- [ ] http://localhost:8088 (YARN) muestra 3 NodeManagers y los trabajos de Spark ya terminados.
+- [ ] http://localhost:9870 muestra 3 DataNodes vivos.
+- [ ] http://localhost:8088 muestra 3 NodeManagers y la aplicación `smartcity-analisis` terminada.
 - [ ] Dashboard → **Hadoop y Hive**: ejecutar una vez *temperatura promedio* (2 s) para calentar Hive.
-- [ ] Abrir en pestañas: el dashboard, la UI del NameNode, la de YARN y una terminal en la carpeta del proyecto.
+- [ ] Pestañas abiertas: dashboard, NameNode, YARN y una terminal en la carpeta del proyecto.
 - [ ] Plan B a mano: `docs/evidencias/` (salidas de HDFS y Hive) y capturas de cada página del dashboard.
 
-**No ejecutar en vivo:** `cargar_todo` ni el pipeline completo de Spark (tardan minutos y compiten por RAM).
-Se muestran sus resultados y sus tiempos registrados (`analitica.ejecuciones`).
+**Comandos para las demostraciones en vivo**
+
+```powershell
+.\hadoop.ps1 demo          # HDFS: mkdir, put, ls, cat, get, rm y los bloques de un mes con sus réplicas
+.\hadoop.ps1 status        # DataNodes, NodeManagers y espacio usado
+
+# PostgreSQL: consola psql; copiar y pegar una consulta (por ejemplo Q24 o Q26) de postgres/sql/03_consultas.sql
+docker compose exec postgres psql -U smartcity -d smartcity
+
+# MongoDB: consultas obligatorias
+docker compose exec mongo mongosh /scripts/03_consultas_obligatorias.js
+```
+
+La tolerancia a fallos (apagar un DataNode) tiene sus comandos exactos en la sección 2.1.
+
+**No ejecutar en vivo**
+
+| Comando | Por qué |
+|---|---|
+| `.\cargar_todo.ps1` | **Borra** PostgreSQL y MongoDB y los vuelve a cargar |
+| `.\hadoop.ps1 spark` (completo) | Tarda ~25 min y compite por la RAM; se muestran sus resultados y tiempos (`analitica.ejecuciones`) |
+| `.\hadoop.ps1 reset` | **Borra HDFS** y el metastore de Hive |
+
+**Al terminar** (no borra nada; la próxima vez se vuelve a empezar por el paso 1):
+
+```powershell
+.\hadoop.ps1 stop
+docker compose --profile dashboard stop
+```
+
+### 1.B Otra computadora (desde cero, el día anterior)
+
+Requisitos: Docker Desktop, Python 3 y git. Con 16 GB de RAM conviene dar 10 GB a Docker creando
+`%UserProfile%\.wslconfig` con:
+
+```ini
+[wsl2]
+memory=10GB
+```
+
+Luego ejecutar `wsl --shutdown` y volver a abrir Docker Desktop.
+
+```powershell
+git clone https://github.com/GldnBolt/smartcity-analytics.git
+cd smartcity-analytics
+git checkout DEV                                  # hasta hacer el merge a main
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+
+docker compose run --rm ingesta                   # 1. datos abiertos (~2,2 GB, ~10 min)
+.\cargar_todo.ps1                                 # 2. PostgreSQL y MongoDB (~3 min)
+.\hadoop.ps1 up                                   # 3. clúster Hadoop
+.\hadoop.ps1 load-trafico                         # 4. histórico de tráfico a HDFS (~45 min)
+.\hadoop.ps1 load                                 # 5. capa RAW (archivos originales)
+.\hadoop.ps1 spark-build                          # 6. imagen de Spark (~5 min)
+.\hadoop.ps1 spark                                # 7. ETL, mediciones diarias y 9 análisis (~25 min)
+.\hadoop.ps1 up                                   # 8. vuelve a levantar Hive (lo detuvo el paso 7)
+.\hadoop.ps1 hive-init                            # 9. tablas de Hive (después de Spark: usa su Parquet)
+docker compose --profile dashboard up -d --build dashboard
+```
+
+- **Archivo de ruido:** el servidor de madrid.es rechaza la descarga automática (403). El paso 1 indica
+  el enlace: se abre en el navegador, se guarda como `data\raw\madrid\ruido\ruido_diario_desde1998.csv`
+  y se ejecuta `docker compose run --rm ingesta ruido`. Hay que hacerlo **antes** del paso 2.
+- **Comparación experimental (opcional, ~30 min):** para volver a medir en esa máquina,
+  `docker compose --profile dashboard run --rm dashboard python -m comparacion.benchmark` (con Hive
+  encendido) y luego `.\hadoop.ps1 spark -Job benchmark`.
+- **Si Docker se cuelga** en "Starting the Docker Engine…": cerrar Docker Desktop, ejecutar
+  `wsl --shutdown` y abrirlo de nuevo. Los datos están en volúmenes y no se pierden.
 
 ## 2. Guion (60 min)
 
@@ -110,7 +218,7 @@ docker start smartcity-datanode2
 - **¿Qué pasa si se cae un DataNode?** Cada bloque tiene 2 copias en nodos distintos: el NameNode lo
   detecta por los *heartbeats*, sigue sirviendo desde la otra copia y vuelve a replicar el bloque en un
   nodo vivo. Se puede demostrar con `docker stop smartcity-datanode2` y `hdfs fsck`.
-- **¿Por qué bloques de 128 MB?** Cada mes (~800 MB) son unos 7 bloques. Bloques grandes reducen los
+- **¿Por qué bloques de 128 MB?** Cada mes (~800 MB) son 6 bloques, y `.\hadoop.ps1 demo` los muestra con sus réplicas. Bloques grandes reducen los
   metadatos en el NameNode y favorecen las lecturas secuenciales largas.
 - **¿Qué son raw, landing, processed y analytics?** Son las capas del Data Lake:
   - `raw`: archivos originales sin tocar.

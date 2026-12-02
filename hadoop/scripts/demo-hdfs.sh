@@ -27,5 +27,11 @@ echo '6) hdfs dfs -rm'
 hdfs dfs -rm "$DEMO/smartcity_hdfs_demo.txt"
 hdfs dfs -rmdir "$DEMO"
 
-echo '7) Información de bloques/replicación (evidencia adicional)'
-hdfs fsck /smartcity -files -blocks -locations | head -120
+echo '7) Bloques y réplicas de un mes del histórico (evidencia adicional)'
+MES=$(hdfs dfs -ls -R /smartcity/landing/trafico_csv 2>/dev/null | awk '$8 ~ /\.csv$/ {print $8; exit}')
+if [ -n "$MES" ]; then
+  # Cada bloque de 128 MB y los 2 DataNodes donde vive cada una de sus réplicas.
+  hdfs fsck "$MES" -files -blocks -locations 2>/dev/null | grep -E '^/smartcity|blk_|Status' || true
+else
+  hdfs fsck /smartcity 2>/dev/null | grep -E 'Status|Total blocks|replication' || true
+fi
