@@ -11,7 +11,7 @@ from comun.estilo import CATEGORICA, aviso_fuente, barras, encabezado, mostrar
 COLOR = {"PostgreSQL": CATEGORICA[0], "MongoDB": CATEGORICA[1], "Hive": CATEGORICA[2], "Spark": CATEGORICA[3],
          "HDFS": CATEGORICA[2]}
 
-encabezado("⚖️ Comparación tecnológica",
+encabezado("Comparación tecnológica",
            "Por qué cada dato vive en una tecnología distinta, y qué dicen las mediciones.")
 
 # ---------------------------------------------------------------- matriz
@@ -78,7 +78,8 @@ medidas = b[b["variante"] != "no aplica"]
 med = (medidas.groupby(["experimento", "tecnologia", "variante"], as_index=False)
        .agg(segundos=("segundos", "median"), repeticiones=("repeticion", "count"), resultado=("resultado", "first")))
 med["etiqueta"] = med["tecnologia"] + " · " + med["variante"]
-med["tiempo"] = med["segundos"].map(lambda s: f"{s * 1000:.0f} ms" if s < 1 else f"{s:.1f} s")
+med["tiempo"] = med["segundos"].map(
+    lambda s: f"{s * 1000:.{1 if s < 0.01 else 0}f} ms" if s < 1 else f"{s:.1f} s")
 
 for exp, titulo in EXPERIMENTOS.items():
     m = med[med["experimento"] == exp].sort_values("segundos")
@@ -101,9 +102,9 @@ for exp, titulo in EXPERIMENTOS.items():
         for _, r in na.iterrows():
             st.caption(f"**{r.tecnologia}: no aplica.** {r.resultado}")
 
-st.caption("Mediana de 3 ejecuciones tras un calentamiento (las lecturas de CSV, una sola ejecución). Docker "
-           "Desktop con 8 GB; Spark con 3 executors de 512 MB. Histórico completo: 24 meses, 314 M registros, "
-           "17,4 GB de CSV.")
+st.caption("Mediana de 3 ejecuciones tras un calentamiento (las lecturas de CSV, una sola ejecución). Máquina "
+           "virtual con 4 vCPU y 8 GB; Spark con 3 executors de 512 MB. Histórico completo: 24 meses, 314 M "
+           "registros, 17,4 GB de CSV.")
 
 # ---------------------------------------------------------------- almacenamiento
 st.subheader("Almacenamiento")
@@ -122,21 +123,21 @@ except cx.ErrorFuente as e:
 # ---------------------------------------------------------------- conclusiones
 st.subheader("Conclusiones")
 st.markdown("""
-Medido sobre el histórico completo (24 meses, 314 M registros) con Docker limitado a 8 GB:
+Medido sobre el histórico completo (24 meses, 314 M registros) en una máquina virtual con 4 vCPU y 8 GB:
 
-1. **Los índices dominan las consultas puntuales.** En E1, PostgreSQL (0,9 ms) y MongoDB (1,9 ms) responden
-   entre 300 y 1 000 veces antes que Spark (0,6 s) y Hive (0,9 s), que no tienen índices: aun con poda de
+1. **Los índices dominan las consultas puntuales.** En E1, PostgreSQL (0,7 ms) y MongoDB (2,2 ms) responden
+   entre 200 y 1 800 veces antes que Spark (0,47 s) y Hive (1,3 s), que no tienen índices: aun con poda de
    particiones abren archivos, y Spark paga además la planificación de tareas en YARN, un costo fijo que
    varía con la carga de la máquina.
-2. **Preagregar es la optimización más efectiva.** En E2, PostgreSQL responde en 92 ms a partir de 572 mil
-   resúmenes diarios. MongoDB recorre los 2,1 M documentos y tarda 8,2 s (89 veces más) con el mismo
+2. **Preagregar es la optimización más efectiva.** En E2, PostgreSQL responde en 136 ms a partir de 572 mil
+   resúmenes diarios. MongoDB recorre los 2,1 M documentos y tarda 13,3 s (98 veces más) con el mismo
    resultado (NO2 = 22,821). Esos resúmenes los produce Spark.
 3. **Con volumen, la distribución y el formato importan más que el lenguaje.** En E3, la misma pregunta
-   tarda 24,7 min en Hive sobre CSV, 85 s en Spark sobre el mismo CSV y 2,3 s en Spark sobre el Parquet
+   tarda 28,4 min en Hive sobre CSV, 185 s en Spark sobre el mismo CSV y 2,5 s en Spark sobre el Parquet
    preagregado, con el mismo resultado (351,64 veh/h en enero de 2024).
-   - Spark gana a Hive ×17: reparte la lectura entre 3 executors y procesa en memoria, mientras Hive corre
-     Tez en una sola JVM. La ventaja crecía con el volumen (×9,5 con 4 meses).
-   - Del CSV al Parquet (×38) actúan el formato columnar comprimido y la preagregación: el Parquet ocupa
+   - Spark gana a Hive ×9: reparte la lectura entre 3 executors y procesa en memoria, mientras Hive corre
+     Tez en una sola JVM.
+   - Del CSV al Parquet (×73) actúan el formato columnar comprimido y la preagregación: el Parquet ocupa
      30 veces menos en HDFS (1,27 GB frente a 37,4 GB con réplicas).
 4. **Volumen: cada dato en su sitio.** Las lecturas IoT ocupan 268 MB en MongoDB (documentos e índices) y
    61 MB como Parquet en HDFS (30 MB por copia, con 2 réplicas). MongoDB las sirve en milisegundos al

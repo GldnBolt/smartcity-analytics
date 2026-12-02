@@ -185,14 +185,14 @@ docker start smartcity-datanode2
   y replica entre nodos. Las lecturas IoT tienen variables distintas por estación: en tablas serían
   decenas de columnas nulas o un modelo EAV difícil de consultar.
 - **¿Por qué no todo en MongoDB?** Los maestros y el transporte necesitan integridad referencial (FK) y
-  joins. Además, en E2 la agregación global sobre 2,1 M documentos tarda 89 veces más que PostgreSQL sobre
+  joins. Además, en E2 la agregación global sobre 2,1 M documentos tarda 98 veces más que PostgreSQL sobre
   los resúmenes diarios.
 - **¿Qué aporta Spark si ya está Hive?** Procesa en memoria y distribuye entre 3 executors de YARN: sobre
-  el mismo CSV de 314 M registros, Spark tarda 85 s y Hive 24,7 min, 17 veces más (E3). Además, lee MongoDB y PostgreSQL en el mismo trabajo, y
+  el mismo CSV de 314 M registros, Spark tarda 185 s y Hive 28,4 min, 9 veces más (E3). Además, lee MongoDB y PostgreSQL en el mismo trabajo, y
   Hive no.
-- **¿Por qué Spark y Hive tardan casi un segundo en una consulta de una fila (E1)?** No tienen índices:
+- **¿Por qué Spark y Hive tardan entre medio segundo y un segundo largo en una consulta de una fila (E1)?** No tienen índices:
   abren archivos aunque la poda de particiones descarte casi todos, y Spark además planifica y envía
-  tareas a YARN. Es un costo fijo que domina en consultas pequeñas (en una corrida fue 3,8 s) y que se
+  tareas a YARN. Es un costo fijo que domina en consultas pequeñas (una ejecución de Spark llegó a 2,2 s) y que se
   amortiza con volumen (E2 y E3).
 - **¿Los resultados son comparables?** Sí: cada ejecución guarda su resultado y las cuatro tecnologías dan
   el mismo valor (por ejemplo, 82,583 µg/m³ en E1 y 351,64 veh/h en E3).
